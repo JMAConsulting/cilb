@@ -9,6 +9,10 @@ Releases use the following numbering system:
 
 * **[BC]**: Items marked with [BC] indicate a breaking change that will require updates to your code if you are using that code in your extension.
 
+## 2.11.1 (2026-11-20)
+
+* [#44](https://lab.civicrm.org/extensions/authnet/-/issues/44) Fix Accept.js on contribution and event pages: billing address fields were missing, so Authorize.net rejected payments with "Bill To Address is required" (regression in 2.11.0).
+
 ## 2.11.0 (2026-11-18)
 
 **Requires CiviCRM 6.19 and Payment Shared (MJWShared) 1.8.0.**

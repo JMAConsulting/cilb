@@ -18,8 +18,8 @@
       <role>Maintainer</role>
     </author>
   </authors>
-  <releaseDate>2026-11-18</releaseDate>
-  <version>2.11.0</version>
+  <releaseDate>2026-11-20</releaseDate>
+  <version>2.11.1</version>
   <develStage>stable</develStage>
   <compatibility>
     <ver>6.19</ver>
