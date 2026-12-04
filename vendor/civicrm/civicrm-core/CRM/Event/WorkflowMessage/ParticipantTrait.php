@@ -18,6 +18,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * @var int
    *
    * @scope tokenContext as participantId, tplParams as participantID
+   * @fkEntity Participant
    */
   public $participantID;
 
@@ -67,6 +68,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * @var int
    *
    * @scope tokenContext as eventId, tplParams as eventID
+   * @fkEntity Event
    */
   public $eventID;
 
@@ -143,7 +145,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    */
   public function setParticipantID(int $participantID) {
     $this->participantID = $participantID;
-    if (!$this->getContributionID() && $this->isCiviContributeEnabled()) {
+    if (!$this->getContributionID() && !isset($this->contribution) && $this->isCiviContributeEnabled()) {
       $lineItem = LineItem::get(FALSE)
         ->addWhere('entity_table', '=', 'civicrm_participant')
         ->addWhere('entity_id', '=', $participantID)

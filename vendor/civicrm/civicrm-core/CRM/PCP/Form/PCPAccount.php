@@ -74,6 +74,13 @@ class CRM_PCP_Form_PCPAccount extends CRM_Core_Form {
     $this->_pageId = CRM_Utils_Request::retrieve('pageId', 'Positive', $this);
     $this->_component = CRM_Utils_Request::retrieve('component', 'String', $this);
     $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
+    if ($this->_id) {
+      if (!CRM_PCP_BAO_PCP::checkEditPermission($this->_id)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to edit this Personal Campaign Page.'));
+      }
+      $this->_pageId = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_id, 'page_id');
+      $this->_component = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_id, 'page_type');
+    }
 
     if (!$this->_pageId && $config->userFramework == 'Joomla' && $config->userFrameworkFrontend) {
       $this->_pageId = $this->_id;
@@ -86,7 +93,7 @@ class CRM_PCP_Form_PCPAccount extends CRM_Core_Form {
     $this->_contactID = $contactID ?? CRM_Core_Session::getLoggedInContactID();
     if (!$this->_pageId) {
       if (!$this->_id) {
-        $msg = ts('We can\'t load the requested web page due to an incomplete link. This can be caused by using your browser\'s Back button or by using an incomplete or invalid link.');
+        $msg = ts("We can't load the requested web page due to an incomplete link. This can be caused by using your browser's Back button or by using an incomplete or invalid link.");
         CRM_Core_Error::statusBounce($msg);
       }
       else {
