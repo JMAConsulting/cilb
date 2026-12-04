@@ -455,17 +455,17 @@
         },
         {
             "name": "civicrm/civicrm-core",
-            "version": "6.20.1",
-            "version_normalized": "6.20.1.0",
+            "version": "6.21.0",
+            "version_normalized": "6.21.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/civicrm/civicrm-core.git",
-                "reference": "50f307c7751a279cd7851ed0f9e7c8d3233438f1"
+                "reference": "93606533f7b2d499f90f0199948111af76cec7c2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/civicrm/civicrm-core/zipball/50f307c7751a279cd7851ed0f9e7c8d3233438f1",
-                "reference": "50f307c7751a279cd7851ed0f9e7c8d3233438f1",
+                "url": "https://api.github.com/repos/civicrm/civicrm-core/zipball/93606533f7b2d499f90f0199948111af76cec7c2",
+                "reference": "93606533f7b2d499f90f0199948111af76cec7c2",
                 "shasum": ""
             },
             "require": {
@@ -487,7 +487,7 @@
                 "ext-mysqli": "*",
                 "ext-xml": "*",
                 "ext-zip": "*",
-                "ezyang/htmlpurifier": "^4.13",
+                "ezyang/htmlpurifier": "^4.19",
                 "firebase/php-jwt": ">=6.0 <8",
                 "guzzlehttp/guzzle": "^6.3 || ^7.3 || ^8",
                 "guzzlehttp/psr7": "^1.9 || ^2.0 || ^3",
@@ -540,19 +540,15 @@
                 "zetacomponents/base": "1.9.*",
                 "zetacomponents/mail": "~1.9.4"
             },
-            "time": "2026-11-18T21:38:44+00:00",
+            "time": "2026-12-02T23:18:58+00:00",
+            "published-time": "2026-12-03T01:38:36+00:00",
             "type": "library",
             "extra": {
                 "patches": {
                     "pear/db": {
                         "Apply CiviCRM Customisations for the pear:db package": "https://download.civicrm.org/patches/47e125fec0c789b095880fa65c6037210b01179290d5727b22b70fa77333496b/pear_db_civicrm_changes.patch",
+                        "Don't reselect the database before every statement (pear/DB#51)": "https://download.civicrm.org/patches/1353ff0c33d10b7c1c571173267786aaea4ad22cead599d25031fedbba492017/select-db-once.patch",
                         "Ensure that error messages about MySQL-SSL connections are reported": "https://download.civicrm.org/patches/a6e31a769218801fb1fb3d679ff72d3d8a7c5637d3bb7b78680cd7809552e0c6/mysqli-ssl.patch"
-                    },
-                    "pear/mail": {
-                        "Apply CiviCRM Customisations for CRM-1367 and CRM-5946": "https://download.civicrm.org/patches/00da3cfcfe0d24420665f3015a5d3ea72dc331a52636f009883892ed3c7fbf84/pear-mail.patch"
-                    },
-                    "pear/net_smtp": {
-                        "Add in CiviCRM custom error message for CRM-8744": "https://download.civicrm.org/patches/ee02d81d09432e524b249c9d874c9756b88924df8f5a8d69b19e8b4d6f532327/error-msg.patch"
                     },
                     "pear/mail_mime": {
                         "Apply patch for CRM-3133 wordwrap body to be 750 characters to apply with RFC 2821": "https://download.civicrm.org/patches/38231167f0c789e0b368b38c1499973d562de65e87094b402156a6b928cc4c38/crm_3133.patch"
@@ -570,6 +566,7 @@
                         "Apply backported security packages": "https://download.civicrm.org/patches/929f65845c4348d553997babe80d471ff3ad48237c91f0b9b0055757457bceba/security_patches.patch"
                     },
                     "xkerman/restricted-unserialize": {
+                        "Fix warnings on PHP 8.6": "https://download.civicrm.org/patches/1c3a4594c7e52a2ff5a6b21ab0833e339d0f7bf908c55db96afac04f57d695d5/php86.patch",
                         "Fix warnings on PHP 8.4 and PHP 8.5": "https://download.civicrm.org/patches/1f01239f400e9aff4e59c2e744fc73bdfb48c6c3b0e93665851b7be763b2716b/php84-php85.patch"
                     }
                 },
@@ -628,7 +625,33 @@
                         "url": "https://github.com/colemanw/select2/archive/v3.5-civicrm-1.4.zip"
                     },
                     "ckeditor": {
-                        "url": "https://github.com/ckeditor/ckeditor-releases/archive/4.22.1.zip"
+                        "url": "https://github.com/ckeditor/ckeditor-releases/archive/4.22.1.zip",
+                        "ignore": [
+                            "/.*",
+                            "adapters",
+                            "vendor",
+                            "bender-runner.config.json",
+                            "bower.json",
+                            "composer.json",
+                            "package.json",
+                            "CHANGES.md",
+                            "README.md",
+                            "SECURITY.md",
+                            "CHANGELOG.md",
+                            "readme.md",
+                            "README.ru.md",
+                            "_translationstatus.txt",
+                            "plugins/exportpdf",
+                            "samples/index.html",
+                            "samples/img",
+                            "samples/js",
+                            "samples/old",
+                            "samples/toolbarconfigurator/index.html",
+                            "samples/toolbarconfigurator/lib",
+                            "samples/toolbarconfigurator/js/toolbartextmodifier.js",
+                            "samples/toolbarconfigurator/font/config.json",
+                            "samples/toolbarconfigurator/font/LICENSE.txt"
+                        ]
                     },
                     "d3-3.5.x": {
                         "url": "https://github.com/mbostock-bower/d3-bower/archive/v3.5.17.zip"
@@ -997,7 +1020,7 @@
             ],
             "description": "Open source constituent relationship management for non-profits, NGOs and advocacy organizations.",
             "support": {
-                "source": "https://github.com/civicrm/civicrm-core/tree/6.20.1"
+                "source": "https://github.com/civicrm/civicrm-core/tree/6.21.0"
             },
             "funding": [
                 {
@@ -1009,17 +1032,17 @@
         },
         {
             "name": "civicrm/civicrm-drupal-8",
-            "version": "6.20.1",
-            "version_normalized": "6.20.1.0",
+            "version": "6.21.0",
+            "version_normalized": "6.21.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/civicrm/civicrm-drupal-8.git",
-                "reference": "bd2f633f95614fe3e1bfbe5d39e11656b29260b8"
+                "reference": "302fd29908f08a1239318e8d283d39b68b4651d1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/civicrm/civicrm-drupal-8/zipball/bd2f633f95614fe3e1bfbe5d39e11656b29260b8",
-                "reference": "bd2f633f95614fe3e1bfbe5d39e11656b29260b8",
+                "url": "https://api.github.com/repos/civicrm/civicrm-drupal-8/zipball/302fd29908f08a1239318e8d283d39b68b4651d1",
+                "reference": "302fd29908f08a1239318e8d283d39b68b4651d1",
                 "shasum": ""
             },
             "require": {
@@ -1027,7 +1050,8 @@
                 "civicrm/civicrm-core": ">=5.21.0 || dev-master",
                 "composer/installers": "^1 || ^2"
             },
-            "time": "2026-06-03T16:19:51+00:00",
+            "time": "2026-10-18T04:09:56+00:00",
+            "published-time": "2026-12-03T01:38:37+00:00",
             "type": "drupal-module",
             "extra": {
                 "installer-name": "civicrm"
@@ -1061,7 +1085,7 @@
             ],
             "description": "Open source constituent relationship management for non-profits, NGOs and advocacy organizations.",
             "support": {
-                "source": "https://github.com/civicrm/civicrm-drupal-8/tree/6.20.1"
+                "source": "https://github.com/civicrm/civicrm-drupal-8/tree/6.21.0"
             },
             "funding": [
                 {
@@ -1073,26 +1097,27 @@
         },
         {
             "name": "civicrm/civicrm-packages",
-            "version": "6.20.1",
-            "version_normalized": "6.20.1.0",
+            "version": "6.21.0",
+            "version_normalized": "6.21.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/civicrm/civicrm-packages.git",
-                "reference": "bf78d41375c7b9d68bf597880ae0dc0df6aaa554"
+                "reference": "aa32b288330ae766384f9f8a208ef016fc14b6e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/civicrm/civicrm-packages/zipball/bf78d41375c7b9d68bf597880ae0dc0df6aaa554",
-                "reference": "bf78d41375c7b9d68bf597880ae0dc0df6aaa554",
+                "url": "https://api.github.com/repos/civicrm/civicrm-packages/zipball/aa32b288330ae766384f9f8a208ef016fc14b6e6",
+                "reference": "aa32b288330ae766384f9f8a208ef016fc14b6e6",
                 "shasum": ""
             },
-            "time": "2026-10-08T18:55:48+00:00",
+            "time": "2026-10-08T19:57:09+00:00",
+            "published-time": "2026-12-03T01:38:42+00:00",
             "type": "library",
             "installation-source": "dist",
             "notification-url": "https://packagist.org/downloads/",
             "description": "Legacy third party dependencies for CiviCRM",
             "support": {
-                "source": "https://github.com/civicrm/civicrm-packages/tree/6.20.1"
+                "source": "https://github.com/civicrm/civicrm-packages/tree/6.21.0"
             },
             "install-path": "../civicrm/civicrm-packages"
         },
@@ -2362,17 +2387,17 @@
         },
         {
             "name": "dmore/chrome-mink-driver",
-            "version": "2.11.2",
-            "version_normalized": "2.11.2.0",
+            "version": "2.11.4",
+            "version_normalized": "2.11.4.0",
             "source": {
                 "type": "git",
                 "url": "https://gitlab.com/behat-chrome/chrome-mink-driver.git",
-                "reference": "60465e55b7cd3cab9465c14044eccfdbf6eec29d"
+                "reference": "f40969d3efe678cbf36d983c536e673784471738"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://gitlab.com/api/v4/projects/behat-chrome%2Fchrome-mink-driver/repository/archive.zip?sha=60465e55b7cd3cab9465c14044eccfdbf6eec29d",
-                "reference": "60465e55b7cd3cab9465c14044eccfdbf6eec29d",
+                "url": "https://gitlab.com/api/v4/projects/behat-chrome%2Fchrome-mink-driver/repository/archive.zip?sha=f40969d3efe678cbf36d983c536e673784471738",
+                "reference": "f40969d3efe678cbf36d983c536e673784471738",
                 "shasum": ""
             },
             "require": {
@@ -2389,7 +2414,8 @@
                 "rector/rector": "^2.6",
                 "squizlabs/php_codesniffer": "^3.5"
             },
-            "time": "2026-10-30T12:09:46+00:00",
+            "time": "2026-11-30T18:51:14+00:00",
+            "published-time": "2026-11-30T05:57:01+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -2411,7 +2437,7 @@
             "homepage": "https://gitlab.com/behat-chrome/chrome-mink-driver",
             "support": {
                 "issues": "https://gitlab.com/behat-chrome/chrome-mink-driver/-/issues",
-                "source": "https://gitlab.com/behat-chrome/chrome-mink-driver/-/tree/2.11.2"
+                "source": "https://gitlab.com/behat-chrome/chrome-mink-driver/-/tree/2.11.4"
             },
             "install-path": "../dmore/chrome-mink-driver"
         },
@@ -5668,17 +5694,17 @@
         },
         {
             "name": "knplabs/knp-snappy",
-            "version": "v1.7.3",
-            "version_normalized": "1.7.3.0",
+            "version": "v1.7.4",
+            "version_normalized": "1.7.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KnpLabs/snappy.git",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f"
+                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/f749a7d2e0f1260f4a0f96925323e34ede898f1f",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f",
+                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/0a043eb02a6e127b5b3856b1f97581205e1ee03e",
+                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e",
                 "shasum": ""
             },
             "require": {
@@ -5693,7 +5719,8 @@
                 "phpstan/phpstan-phpunit": "^2.0.15",
                 "phpunit/phpunit": "^9.6.29"
             },
-            "time": "2026-07-29T11:03:07+00:00",
+            "time": "2026-11-30T13:47:30+00:00",
+            "published-time": "2026-11-30T13:47:49+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -5732,7 +5759,7 @@
             ],
             "support": {
                 "issues": "https://github.com/KnpLabs/snappy/issues",
-                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.3"
+                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.4"
             },
             "install-path": "../knplabs/knp-snappy"
         },
@@ -5887,35 +5914,35 @@
         },
         {
             "name": "league/csv",
-            "version": "9.29.1",
-            "version_normalized": "9.29.1.0",
+            "version": "9.30.1",
+            "version_normalized": "9.30.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/csv.git",
-                "reference": "fb9ea14460001b62fcb54d8ac247cc501f60e6e0"
+                "reference": "1f06e189bb56e5b5ab86b52b5d484ade97b64797"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/csv/zipball/fb9ea14460001b62fcb54d8ac247cc501f60e6e0",
-                "reference": "fb9ea14460001b62fcb54d8ac247cc501f60e6e0",
+                "url": "https://api.github.com/repos/thephpleague/csv/zipball/1f06e189bb56e5b5ab86b52b5d484ade97b64797",
+                "reference": "1f06e189bb56e5b5ab86b52b5d484ade97b64797",
                 "shasum": ""
             },
             "require": {
                 "ext-filter": "*",
-                "php": "^8.2.0"
+                "php": "^8.3.0"
             },
             "require-dev": {
                 "ext-dom": "*",
                 "ext-xdebug": "*",
-                "friendsofphp/php-cs-fixer": "^3.92.3",
-                "phpbench/phpbench": "^1.4.3",
-                "phpstan/phpstan": "^2.2.8",
+                "friendsofphp/php-cs-fixer": "^3.95.30",
+                "phpbench/phpbench": "^1.7.0",
+                "phpstan/phpstan": "^2.3.6",
                 "phpstan/phpstan-deprecation-rules": "^2.0.5",
-                "phpstan/phpstan-phpunit": "^2.0.18",
-                "phpstan/phpstan-strict-rules": "^2.0.12",
-                "phpunit/phpunit": "^11.5.22 || ^12.5.4 || ^13.3.1",
-                "rector/rector": "^2.6.3",
-                "symfony/var-dumper": "^6.4.8 || ^7.4.0 || ^8.0"
+                "phpstan/phpstan-phpunit": "^2.1.2",
+                "phpstan/phpstan-strict-rules": "^2.1.1",
+                "phpunit/phpunit": "^12.5.4 || ^13.4.7",
+                "rector/rector": "^2.8.5",
+                "symfony/var-dumper": "^7.4.0 || ^8.1.10"
             },
             "suggest": {
                 "ext-dom": "Required to use the XMLConverter and the HTMLConverter classes",
@@ -5926,7 +5953,8 @@
                 "ext-pgsql": "Requiered to use the package with the PgSQL extension",
                 "ext-sqlite3": "Required to use the package with the SQLite3 extension"
             },
-            "time": "2026-11-22T13:51:45+00:00",
+            "time": "2026-11-30T21:07:12+00:00",
+            "published-time": "2026-11-30T21:10:34+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -6728,17 +6756,17 @@
         },
         {
             "name": "nikic/php-parser",
-            "version": "v5.9.0",
-            "version_normalized": "5.9.0.0",
+            "version": "v5.10.0",
+            "version_normalized": "5.10.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nikic/PHP-Parser.git",
-                "reference": "9e33da9553fe7786f0962b35f4e4ecf01be89def"
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nikic/PHP-Parser/zipball/9e33da9553fe7786f0962b35f4e4ecf01be89def",
-                "reference": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+                "url": "https://api.github.com/repos/nikic/PHP-Parser/zipball/95d3450d7b8421795182fb4e310aa3c949423fa7",
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7",
                 "shasum": ""
             },
             "require": {
@@ -6750,7 +6778,8 @@
                 "ircmaxell/php-yacc": "^0.0.7",
                 "phpunit/phpunit": "^9.0"
             },
-            "time": "2026-09-13T18:51:52+00:00",
+            "time": "2026-11-28T17:47:43+00:00",
+            "published-time": "2026-11-28T17:48:41+00:00",
             "bin": [
                 "bin/php-parse"
             ],
@@ -6782,23 +6811,23 @@
             ],
             "support": {
                 "issues": "https://github.com/nikic/PHP-Parser/issues",
-                "source": "https://github.com/nikic/PHP-Parser/tree/v5.9.0"
+                "source": "https://github.com/nikic/PHP-Parser/tree/v5.10.0"
             },
             "install-path": "../nikic/php-parser"
         },
         {
             "name": "nyholm/psr7",
-            "version": "1.8.2",
-            "version_normalized": "1.8.2.0",
+            "version": "1.8.3",
+            "version_normalized": "1.8.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Nyholm/psr7.git",
-                "reference": "a71f2b11690f4b24d099d6b16690a90ae14fc6f3"
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Nyholm/psr7/zipball/a71f2b11690f4b24d099d6b16690a90ae14fc6f3",
-                "reference": "a71f2b11690f4b24d099d6b16690a90ae14fc6f3",
+                "url": "https://api.github.com/repos/Nyholm/psr7/zipball/26c1581611614447a5ff753a450390a23f3e323e",
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e",
                 "shasum": ""
             },
             "require": {
@@ -6818,7 +6847,8 @@
                 "phpunit/phpunit": "^7.5 || ^8.5 || ^9.4",
                 "symfony/error-handler": "^4.4"
             },
-            "time": "2024-09-09T07:06:30+00:00",
+            "time": "2026-11-26T08:19:16+00:00",
+            "published-time": "2026-11-26T08:20:50+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -6853,7 +6883,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Nyholm/psr7/issues",
-                "source": "https://github.com/Nyholm/psr7/tree/1.8.2"
+                "source": "https://github.com/Nyholm/psr7/tree/1.8.3"
             },
             "funding": [
                 {
@@ -7433,17 +7463,17 @@
         },
         {
             "name": "pear/mail_mime",
-            "version": "1.11.1",
-            "version_normalized": "1.11.1.0",
+            "version": "1.11.2",
+            "version_normalized": "1.11.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pear/Mail_Mime.git",
-                "reference": "0e67c885516322f377f4eb0a4e83c05f91e27822"
+                "reference": "4c8db5d9166293fe8b16b193f9921f2ee70efd46"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pear/Mail_Mime/zipball/0e67c885516322f377f4eb0a4e83c05f91e27822",
-                "reference": "0e67c885516322f377f4eb0a4e83c05f91e27822",
+                "url": "https://api.github.com/repos/pear/Mail_Mime/zipball/4c8db5d9166293fe8b16b193f9921f2ee70efd46",
+                "reference": "4c8db5d9166293fe8b16b193f9921f2ee70efd46",
                 "shasum": ""
             },
             "require": {
@@ -7453,7 +7483,8 @@
             "require-dev": {
                 "phpunit/phpunit": "^4.8.35 || ^5.7.21 || ^6 || ^7 || ^9 || ^10 || ^11"
             },
-            "time": "2026-11-16T13:59:46+00:00",
+            "time": "2026-11-26T19:07:56+00:00",
+            "published-time": "2026-11-26T19:11:54+00:00",
             "type": "library",
             "extra": {
                 "patches_applied": {
@@ -8381,17 +8412,17 @@
         },
         {
             "name": "phpseclib/phpseclib",
-            "version": "3.0.58",
-            "version_normalized": "3.0.58.0",
+            "version": "3.0.59",
+            "version_normalized": "3.0.59.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib.git",
-                "reference": "91f3a6436bb84040ac0cf49e761977f17d16a39b"
+                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/91f3a6436bb84040ac0cf49e761977f17d16a39b",
-                "reference": "91f3a6436bb84040ac0cf49e761977f17d16a39b",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/527959f6f26591d532c07cf1c426585ef7279fa9",
+                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9",
                 "shasum": ""
             },
             "require": {
@@ -8409,7 +8440,8 @@
                 "ext-mcrypt": "Install the Mcrypt extension in order to speed up a few other cryptographic operations.",
                 "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations."
             },
-            "time": "2026-11-02T10:45:48+00:00",
+            "time": "2026-11-20T07:39:42+00:00",
+            "published-time": "2026-11-20T07:45:20+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -8474,7 +8506,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpseclib/phpseclib/issues",
-                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.58"
+                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.59"
             },
             "funding": [
                 {
@@ -8494,29 +8526,30 @@
         },
         {
             "name": "phpseclib/phpseclib2_compat",
-            "version": "1.0.11",
-            "version_normalized": "1.0.11.0",
+            "version": "1.0.12",
+            "version_normalized": "1.0.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib2_compat.git",
-                "reference": "c43571344e6e11e757a8e9a046cb709e814b3356"
+                "reference": "1e36f3920a278ce191bc44c1db8a7e62fb44918f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib2_compat/zipball/c43571344e6e11e757a8e9a046cb709e814b3356",
-                "reference": "c43571344e6e11e757a8e9a046cb709e814b3356",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib2_compat/zipball/1e36f3920a278ce191bc44c1db8a7e62fb44918f",
+                "reference": "1e36f3920a278ce191bc44c1db8a7e62fb44918f",
                 "shasum": ""
             },
             "require": {
                 "phpseclib/phpseclib": "^3.0"
             },
             "provide": {
-                "phpseclib/phpseclib": "2.0.56"
+                "phpseclib/phpseclib": "2.0.57"
             },
             "require-dev": {
                 "phpunit/phpunit": "^5.7|^6.0|^9.4"
             },
-            "time": "2026-11-02T10:58:26+00:00",
+            "time": "2026-11-20T08:10:24+00:00",
+            "published-time": "2026-11-20T08:12:44+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -9094,21 +9127,21 @@
         },
         {
             "name": "pontedilana/php-weasyprint",
-            "version": "2.7.0",
-            "version_normalized": "2.7.0.0",
+            "version": "2.9.0",
+            "version_normalized": "2.9.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pontedilana/php-weasyprint.git",
-                "reference": "eaadec8389ce3e3d43f1fe6bbca415c06262a262"
+                "reference": "f974e909a34f807752279f6fda996e00b471a389"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pontedilana/php-weasyprint/zipball/eaadec8389ce3e3d43f1fe6bbca415c06262a262",
-                "reference": "eaadec8389ce3e3d43f1fe6bbca415c06262a262",
+                "url": "https://api.github.com/repos/pontedilana/php-weasyprint/zipball/f974e909a34f807752279f6fda996e00b471a389",
+                "reference": "f974e909a34f807752279f6fda996e00b471a389",
                 "shasum": ""
             },
             "require": {
-                "php": "7.4.* || 8.0.* || 8.1.* || 8.2.* || 8.3.* || 8.4.* || 8.5.*",
+                "php": "7.4.* || 8.0.* || 8.1.* || 8.2.* || 8.3.* || 8.4.* || 8.5.* || 8.6.*",
                 "psr/log": "^1.1 || ^2.0 || ^3.0",
                 "symfony/process": "^5.4.51 || ^6.4.33 || ^7.4.5 || ^8.0.5"
             },
@@ -9119,7 +9152,8 @@
                 "phpstan/phpstan-phpunit": "^2",
                 "phpunit/phpunit": "^9.6"
             },
-            "time": "2026-06-03T07:20:31+00:00",
+            "time": "2026-11-30T11:39:30+00:00",
+            "published-time": "2026-11-30T11:40:18+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -9145,7 +9179,7 @@
             ],
             "support": {
                 "issues": "https://github.com/pontedilana/php-weasyprint/issues",
-                "source": "https://github.com/pontedilana/php-weasyprint/tree/2.7.0"
+                "source": "https://github.com/pontedilana/php-weasyprint/tree/2.9.0"
             },
             "funding": [
                 {
@@ -10032,17 +10066,17 @@
         },
         {
             "name": "smarty/smarty",
-            "version": "v5.9.0",
-            "version_normalized": "5.9.0.0",
+            "version": "v5.9.1",
+            "version_normalized": "5.9.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/smarty-php/smarty.git",
-                "reference": "d37716def381e7b0450ed1608f24045c18f67eba"
+                "reference": "0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/smarty-php/smarty/zipball/d37716def381e7b0450ed1608f24045c18f67eba",
-                "reference": "d37716def381e7b0450ed1608f24045c18f67eba",
+                "url": "https://api.github.com/repos/smarty-php/smarty/zipball/0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
+                "reference": "0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
                 "shasum": ""
             },
             "require": {
@@ -10053,7 +10087,8 @@
                 "phpunit/phpunit": "^8.5 || ^7.5",
                 "smarty/smarty-lexer": "^4.0.2"
             },
-            "time": "2026-11-16T10:13:43+00:00",
+            "time": "2026-11-27T09:56:25+00:00",
+            "published-time": "2026-11-27T10:36:55+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -10099,7 +10134,7 @@
             "support": {
                 "forum": "https://github.com/smarty-php/smarty/discussions",
                 "issues": "https://github.com/smarty-php/smarty/issues",
-                "source": "https://github.com/smarty-php/smarty/tree/v5.9.0"
+                "source": "https://github.com/smarty-php/smarty/tree/v5.9.1"
             },
             "funding": [
                 {
@@ -10169,17 +10204,17 @@
         },
         {
             "name": "symfony/config",
-            "version": "v6.4.50",
-            "version_normalized": "6.4.50.0",
+            "version": "v6.4.51",
+            "version_normalized": "6.4.51.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/config.git",
-                "reference": "d1923e260b33263f3de01921d6009a598544a43a"
+                "reference": "c52ebade4a9b6f18300ec543310044f966ded7d2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/config/zipball/d1923e260b33263f3de01921d6009a598544a43a",
-                "reference": "d1923e260b33263f3de01921d6009a598544a43a",
+                "url": "https://api.github.com/repos/symfony/config/zipball/c52ebade4a9b6f18300ec543310044f966ded7d2",
+                "reference": "c52ebade4a9b6f18300ec543310044f966ded7d2",
                 "shasum": ""
             },
             "require": {
@@ -10199,7 +10234,8 @@
                 "symfony/service-contracts": "^2.5|^3",
                 "symfony/yaml": "^5.4|^6.0|^7.0"
             },
-            "time": "2026-11-04T08:16:31+00:00",
+            "time": "2026-11-09T11:41:22+00:00",
+            "published-time": "2026-11-25T09:21:06+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -10227,7 +10263,7 @@
             "description": "Helps you find, load, combine, autofill and validate configuration values of any kind",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/config/tree/v6.4.50"
+                "source": "https://github.com/symfony/config/tree/v6.4.51"
             },
             "funding": [
                 {

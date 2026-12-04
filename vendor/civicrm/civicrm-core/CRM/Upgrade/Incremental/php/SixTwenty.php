@@ -21,6 +21,15 @@
  */
 class CRM_Upgrade_Incremental_php_SixTwenty extends CRM_Upgrade_Incremental_Base {
 
+  public function setPreUpgradeMessage(&$preUpgradeMessage, $rev, $currentVer = NULL) {
+    if ($rev === '6.20.2') {
+      if (Civi::settings()->get('search_mysql_fts')) {
+        $settingUrl = (string) \Civi::url('civicrm/admin/setting/search', 'h')->addQuery(['reset' => 1]);
+        $preUpgradeMessage .= '<p>' . ts("This upgrade will (re)build the Full Text Search index on the `civicrm_contact` table. If you have lots of contacts, this may take a while. Note that this is a new setting which is enabled by default and is different from the older InnoDB Full Text Search setting. If you don't want this, turn off Use Mysql Full Text Search in <a %1>Search Preferences</a> before running the upgrade.", [1 => ('href="' . $settingUrl . '"')]) . '</p>';
+      }
+    }
+  }
+
   /**
    * Upgrade step; adds tasks including 'runSql'.
    *
@@ -335,8 +344,7 @@ class CRM_Upgrade_Incremental_php_SixTwenty extends CRM_Upgrade_Incremental_Base
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
     $this->addTask('Set contribution_status default', 'setContributionStatusDefault');
     $this->addTask('Remove index civicrm_country.UI_name_iso_code', 'dropIndex', 'civicrm_country', 'UI_name_iso_code');
-    $this->addTask('Add index civicrm_country.UI_name', 'addIndex', 'civicrm_country', 'name', 'UI');
-    $this->addTask('Add index civicrm_country.UI_iso_code', 'addIndex', 'civicrm_country', 'iso_code', 'UI');
+    $this->addTask('Ensure Country.name is unique and indexed', 'ensureCountryNameUnique');
     $this->addTask('Add index civicrm_msg_template.index_workflow_name', 'addIndex', 'civicrm_msg_template', 'workflow_name');
   }
 
@@ -346,6 +354,66 @@ class CRM_Upgrade_Incremental_php_SixTwenty extends CRM_Upgrade_Incremental_Base
       $curdefault = CRM_Core_DAO::singleValueQuery("SELECT MIN(ov.id) AS minid FROM civicrm_option_value ov INNER JOIN civicrm_option_group og ON (og.id = ov.option_group_id AND og.name='contribution_status') ORDER BY ov.weight LIMIT 1");
       CRM_Core_DAO::executeQuery("UPDATE civicrm_option_value SET is_default = 1 WHERE id = %1", [1 => [$curdefault, 'Integer']]);
     }
+
+    return TRUE;
+  }
+
+  public function upgrade_6_20_2($rev): void {
+    if (Civi::settings()->get('search_mysql_fts')) {
+      $this->addTask('Rebuild FTS indexes without stopwords', 'forceRebuildFtsIndices');
+    }
+  }
+
+  public static function forceRebuildFtsIndices(): bool {
+    Civi::service('civi.schema.fts')->createIndices(TRUE);
+    return TRUE;
+  }
+
+  /**
+   * Deduplicate Country.name if needed and add unique index UI_name.
+   */
+  public static function ensureCountryNameUnique(CRM_Queue_TaskContext $ctx): bool {
+    if (Civi::schemaHelper()->indexExists('civicrm_country', 'UI_name')) {
+      return TRUE;
+    }
+
+    // Ensure all country names are unique before adding index.
+    $dupNames = CRM_Core_DAO::executeQuery("
+      SELECT name
+      FROM civicrm_country
+      GROUP BY name
+      HAVING COUNT(*) > 1
+    ", i18nRewrite: FALSE);
+    while ($dupNames->fetch()) {
+      $rows = CRM_Core_DAO::executeQuery("
+        SELECT id
+        FROM civicrm_country
+        WHERE name = %1
+        ORDER BY is_active DESC, id ASC
+      ", [1 => [$dupNames->name, 'String']], i18nRewrite: FALSE);
+      $keepId = NULL;
+      $renameIds = [];
+      while ($rows->fetch()) {
+        if ($keepId === NULL) {
+          $keepId = (int) $rows->id;
+        }
+        else {
+          $renameIds[] = (int) $rows->id;
+        }
+      }
+      if ($renameIds) {
+        $idList = implode(',', $renameIds);
+        CRM_Core_DAO::executeQuery(
+          "UPDATE civicrm_country SET name = CONCAT(LEFT(name, 60 - LENGTH(id)), ' (', id, ')') WHERE id IN ({$idList})",
+          i18nRewrite: FALSE
+        );
+      }
+    }
+
+    Civi::schemaHelper()->createIndex('civicrm_country', 'UI_name', [
+      'fields' => ['name' => TRUE],
+      'unique' => TRUE,
+    ]);
 
     return TRUE;
   }

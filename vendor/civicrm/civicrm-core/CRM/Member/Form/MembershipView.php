@@ -100,6 +100,9 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
   public function relAction($action, $owner) {
     switch ($action) {
       case 'delete':
+        if (!CRM_Core_Permission::check('delete in CiviMember')) {
+          CRM_Core_Error::statusBounce(ts('Insufficient permissions to delete membership records'));
+        }
         $id = CRM_Utils_Request::retrieve('mid', 'Positive', $this);
         $relatedContactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this);
         $relatedDisplayName = CRM_Contact_BAO_Contact::displayName($relatedContactId);
@@ -109,6 +112,9 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
         break;
 
       case 'create':
+        if (!CRM_Core_Permission::check('edit memberships')) {
+          CRM_Core_Error::statusBounce(ts('Insuffient permission to create memebrship record'));
+        }
         $params = [
           'contact_id' => CRM_Utils_Request::retrieve('rid', 'Positive', $this),
           'membership_type_id' => $owner['membership_type_id'],
@@ -343,7 +349,7 @@ SELECT r.id, c.id as cid, c.display_name as name, c.job_title as comment,
             $this->assign('related_text', ts('%1 available', [1 => $relatedRemaining]));
           }
           else {
-            $this->assign('related_text', ts('Unlimited', [1 => $relatedRemaining]));
+            $this->assign('related_text', ts('Unlimited'));
           }
         }
       }
