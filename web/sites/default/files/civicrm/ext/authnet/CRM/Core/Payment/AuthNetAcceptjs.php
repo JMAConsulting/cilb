@@ -48,13 +48,6 @@ class CRM_Core_Payment_AuthNetAcceptjs extends CRM_Core_Payment_AuthorizeNetComm
   }
 
   /**
-   * Override CRM_Core_Payment function
-   */
-  public function getBillingAddressFields($billingLocationID = NULL): array {
-    return [];
-  }
-
-  /**
    * Return an array of all the details about the fields potentially required for payment fields.
    *
    * Only those determined by getPaymentFormFields will actually be assigned to the form
