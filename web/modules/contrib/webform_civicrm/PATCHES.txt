@@ -17,3 +17,7 @@ Apply patch to support year
 Source: patches/birth_date_year.patch
 
 
+Pass payment description as a string so failed-payment API logging does not exhaust memory
+Source: patches/webform_civicrm_string_payment_description.patch
+
+

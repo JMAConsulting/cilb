@@ -2199,7 +2199,7 @@ class WebformCivicrmPostProcess extends WebformCivicrmBase implements WebformCiv
     $params['financial_type_id'] = wf_crm_aval($this->data, 'contribution:1:contribution:1:financial_type_id');
 
     $params['source'] = $this->settings['new_contact_source'];
-    $params['item_name'] = $params['description'] = t('Webform Payment: @title', ['@title' => $this->node->label()]);
+    $params['item_name'] = $params['description'] = (string) t('Webform Payment: @title', ['@title' => $this->node->label()]);
 
     if (method_exists($paymentProcessor, 'setSuccessUrl')) {
       $params['successURL'] = $this->getIpnRedirectUrl('success');
@@ -2271,7 +2271,7 @@ class WebformCivicrmPostProcess extends WebformCivicrmBase implements WebformCiv
       }
       $params['tax_amount'] = round($params['tax_amount'], 2);
     }
-    $params['description'] = t('Webform Payment: @title', ['@title' => $this->node->label()]);
+    $params['description'] = (string) t('Webform Payment: @title', ['@title' => $this->node->label()]);
     if (!isset($params['source'])) {
       $params['source'] = $this->settings['new_contact_source'];
     }
