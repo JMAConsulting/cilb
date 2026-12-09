@@ -1,0 +1,12 @@
+diff --git a/Civi/API/Kernel.php b/Civi/API/Kernel.php
+index b8a5d76be..3550a1fa8 100644
+--- a/Civi/API/Kernel.php
++++ b/Civi/API/Kernel.php
+@@ -88,7 +88,6 @@ public function runSafe($entity, $action, $params) {
+       \Civi::log()->error(
+         "API request $entity.$action failed",
+         [
+-          'params' => $params,
+           'exception' => $e,
+         ]
+       );
