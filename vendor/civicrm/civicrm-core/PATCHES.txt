@@ -45,3 +45,7 @@ Apply patch to support date queries in Webform customisation
 Source: patches/support_webform_civicrm_customisation.patch
 
 
+Do not log API params on failed API calls
+Source: patches/civicrm_api_failure_log_no_params.patch
+
+

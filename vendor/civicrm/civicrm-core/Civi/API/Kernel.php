@@ -88,7 +88,6 @@ class Kernel {
       \Civi::log()->error(
         "API request $entity.$action failed",
         [
-          'params' => $params,
           'exception' => $e,
         ]
       );
