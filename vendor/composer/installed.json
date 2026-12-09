@@ -4843,7 +4843,8 @@
                     "Apply patch to prevent creating pending contribution if existing_payment is selected": "patches/webform_civicrm_existing_payment.patch",
                     "Expose contribution ID for further post processing": "patches/webform_civicrm_expose_contribution_id.patch",
                     "Delay contribution receipt send": "patches/webform_civicrm_delay_send_receipt.patch",
-                    "Apply patch to support year": "patches/birth_date_year.patch"
+                    "Apply patch to support year": "patches/birth_date_year.patch",
+                    "Pass payment description as a string so failed-payment API logging does not exhaust memory": "patches/webform_civicrm_string_payment_description.patch"
                 }
             },
             "installation-source": "dist",
