@@ -186,7 +186,8 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
         }
         // Membership
         if (!empty($this->data['membership'][$c]['number_of_membership'])) {
-          $this->loadMemberships($c, $contact['id']);
+          $showMessage = (bool) wf_crm_aval($this->settings, 'membership_options:show_status_message', 1, TRUE);
+          $this->loadMemberships($c, $contact['id'], $showMessage);
         }
         if ($c == 1 && !empty($this->data['billing']['number_number_of_billing'])) {
           $this->info['contribution'][1]['contribution'][1] = $this->loadBillingAddress($contact['id']);
@@ -385,6 +386,10 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
       'contact_id' => $this->ent['contact'][$c]['id'],
       'event_id' => ['IN' => array_keys($this->events)],
     ]);
+    $url_events = [];
+    if (!empty($this->data['reg_options']['allow_url_load'])) {
+      $url_events = $this->getURLEventIds($c);
+    }
     foreach ($participants as $row) {
       $par = [];
       // v3 participant api returns some non-standard keys with participant_ prepended
@@ -395,6 +400,10 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
       $status = $status_types[$row['status_id']];
       foreach ($this->events[$row['event_id']]['form'] as $event) {
         if ($event['contact'] == $c) {
+          // If we have an event specified in the url then skip other events.
+          if (!empty($url_events[$event['num']]) && !in_array($event['eid'], $url_events[$event['num']])) {
+            continue;
+          }
           // If status has been set by admin or exposed to the form, use it as a filter
           if (in_array($status['id'], $event['status_id']) ||
             // If status is "Automatic" (empty) then make sure the participant is registered
@@ -422,6 +431,19 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
    * @param int $c
    */
   private function loadURLEvents($c) {
+    foreach ($this->getURLEventIds($c) as $e => $event_ids) {
+      $this->info['participant'][$c]['participant'][$e]['event_id'] = $event_ids;
+    }
+  }
+
+  /**
+   * Get the events passed in the url for each participant
+   * @param int $c
+   * @return array
+   *   Event data, keyed by participant number
+   */
+  private function getURLEventIds($c) {
+    $result = [];
     $n = $this->data['participant_reg_type'] == 'separate' ? $c : 1;
     $p = wf_crm_aval($this->data, "participant:$n:participant");
     if ($p) {
@@ -446,9 +468,10 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
             $event_ids[] = $eids[$url_param_value];
           }
         }
-        $this->info['participant'][$c]['participant'][$e]['event_id'] = $event_ids;
+        $result[$e] = $event_ids;
       }
     }
+    return $result;
   }
 
   /**
@@ -456,7 +479,7 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
    * @param int $c
    * @param int $cid
    */
-  private function loadMemberships($c, $cid) {
+  private function loadMemberships($c, $cid, $showMessage = TRUE) {
     $today = date('Y-m-d');
     foreach ($this->findMemberships($cid) as $num => $membership) {
       // Only show 1 expired membership, and only if there are no active ones
@@ -464,16 +487,18 @@ class WebformCivicrmPreProcess extends WebformCivicrmBase implements WebformCivi
         break;
       }
       $type = $membership['membership_type_id'];
-      $msg = t('@type membership for @contact has a status of "@status".', [
-        '@type' => $this->getMembershipTypeField($type, 'name'),
-        '@contact' => $this->info['contact'][$c]['contact'][1]['display_name'],
-        '@status' => $membership['status'],
-      ]);
-      if (!empty($membership['end_date'])) {
-        $end = ['@date' => \CRM_Utils_Date::customFormat($membership['end_date'])];
-        $msg .= ' ' . ($membership['end_date'] > $today ? t('Expires @date.', $end) : t('Expired @date.', $end));
+      if ($showMessage) {
+        $msg = t('@type membership for @contact has a status of "@status".', [
+          '@type' => $this->getMembershipTypeField($type, 'name'),
+          '@contact' => $this->info['contact'][$c]['contact'][1]['display_name'],
+          '@status' => $membership['status'],
+        ]);
+        if (!empty($membership['end_date'])) {
+          $end = ['@date' => \CRM_Utils_Date::customFormat($membership['end_date'])];
+          $msg .= ' ' . ($membership['end_date'] > $today ? t('Expires @date.', $end) : t('Expired @date.', $end));
+        }
+        $this->setMessage($msg);
       }
-      $this->setMessage($msg);
       for ($n = 1; $n <= $this->data['membership'][$c]['number_of_membership']; ++$n) {
         $fid = "civicrm_{$c}_membership_{$n}_membership_membership_type_id";
         if (empty($info['membership'][$c]['membership'][$n]) && ($this->getData($fid) == $type ||

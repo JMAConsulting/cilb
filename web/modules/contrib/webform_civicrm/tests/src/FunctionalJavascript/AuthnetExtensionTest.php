@@ -3,12 +3,14 @@
 namespace Drupal\Tests\webform_civicrm\FunctionalJavascript;
 
 use Drupal\Core\Url;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests submitting a Webform with CiviCRM: Contribution with Line Items
  *
  * @group webform_civicrm
  */
+#[RunTestsInSeparateProcesses]
 final class AuthnetExtensionTest extends WebformCivicrmTestBase {
   protected $failOnJavascriptConsoleErrors = TRUE;
   /**
@@ -18,7 +20,7 @@ final class AuthnetExtensionTest extends WebformCivicrmTestBase {
     parent::setUp();
 
     $this->setUpExtension('mjwshared,firewall,com.donordepot.authnetecheck');
-    $this->paymentProcessorID = $this->createAuthnetProcessor();
+    $this->createAuthnetProcessor();
 
     drupal_flush_all_caches();
   }

@@ -8,7 +8,7 @@ dependencies:
   - civicrm:civicrm
   - civicrm_entity:civicrm_entity
 
-# Information added by Drupal.org packaging script on 2026-06-16
-version: '4.0.6'
+# Information added by Drupal.org packaging script on 2026-11-14
+version: '4.0.11'
 project: 'civicrm_entity'
-datestamp: 1781651382
+datestamp: 1794617338

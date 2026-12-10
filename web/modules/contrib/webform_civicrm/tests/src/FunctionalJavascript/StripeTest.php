@@ -3,14 +3,22 @@
 namespace Drupal\Tests\webform_civicrm\FunctionalJavascript;
 
 use Drupal\Core\Url;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests submitting a Webform with CiviCRM: Contribution with Line Items
  *
  * @group webform_civicrm
  */
+#[RunTestsInSeparateProcesses]
 final class StripeTest extends WebformCivicrmTestBase {
   protected $failOnJavascriptConsoleErrors = TRUE;
+
+  /**
+   * @var int
+   */
+  private $paymentProcessorID;
+
   /**
    * {@inheritdoc}
    */

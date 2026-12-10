@@ -6,7 +6,7 @@ core_version_requirement: ^9.4 || ^10 || ^11
 dependencies:
   - 'webform_civicrm:webform_civicrm'
 
-# Information added by Drupal.org packaging script on 2026-06-20
-version: '6.3.3'
+# Information added by Drupal.org packaging script on 2026-10-08
+version: '6.3.6'
 project: 'webform_civicrm'
-datestamp: 1781925828
+datestamp: 1791472333

@@ -4,6 +4,8 @@ namespace Drupal\Tests\entity_print\Functional;
 
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
 
 /**
  * Test printing a specific entity revision.
@@ -117,6 +119,79 @@ class EntityPrintRevisionTest extends BrowserTestBase {
     ]);
     $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $another_node->getRevisionId() . '/debug');
     $this->assertSession()->statusCodeEquals(403);
+  }
+
+  /**
+   * Revisions of an unpublished node cannot be printed.
+   */
+  public function testUnpublishedNodeRevisionAccess() {
+    $assert = $this->assertSession();
+
+    // A new revision unpublishes the node, the original revision remains
+    // published.
+    $this->node->setUnpublished();
+    $this->node->setNewRevision(TRUE);
+    $this->node->save();
+
+    // Even with permission to print and to view revisions, anonymous users
+    // cannot print revisions of a node they cannot view.
+    $this->drupalLogout();
+    Role::load(RoleInterface::ANONYMOUS_ID)
+      ->grantPermission('access content')
+      ->grantPermission('entity print access type node')
+      ->grantPermission('view all revisions')
+      ->save();
+
+    $this->drupalGet('node/' . $this->node->id());
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('node/' . $this->node->id() . '/revisions/' . $this->originalRevisionId . '/view');
+    $assert->statusCodeEquals(403);
+
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/debug');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->originalRevisionId . '/debug');
+    $assert->statusCodeEquals(403);
+    $assert->pageTextNotContains('Original body');
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->originalRevisionId);
+    $assert->statusCodeEquals(403);
+    $assert->pageTextNotContains('Original body');
+  }
+
+  /**
+   * Printing a revision requires permission to view revisions.
+   */
+  public function testPrintRevisionRequiresRevisionPermission() {
+    $assert = $this->assertSession();
+
+    $account = $this->createUser([
+      'bypass entity print access',
+      'access content',
+    ]);
+    $this->drupalLogin($account);
+
+    // The current revision can be printed.
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/debug');
+    $assert->statusCodeEquals(200);
+    $assert->pageTextContains('Updated body');
+
+    // Without a revision permission, revisions cannot be printed, matching
+    // core's revision route.
+    $this->drupalGet('node/' . $this->node->id() . '/revisions/' . $this->originalRevisionId . '/view');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->originalRevisionId . '/debug');
+    $assert->statusCodeEquals(403);
+    $assert->pageTextNotContains('Original body');
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->originalRevisionId);
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->node->getRevisionId() . '/debug');
+    $assert->statusCodeEquals(403);
+
+    // With a per bundle revision permission, the revision can be printed.
+    $roles = $account->getRoles(TRUE);
+    Role::load(reset($roles))->grantPermission('view page revisions')->save();
+    $this->drupalGet('/print/pdf/node/' . $this->node->id() . '/' . $this->originalRevisionId . '/debug');
+    $assert->statusCodeEquals(200);
+    $assert->pageTextContains('Original body');
   }
 
   /**

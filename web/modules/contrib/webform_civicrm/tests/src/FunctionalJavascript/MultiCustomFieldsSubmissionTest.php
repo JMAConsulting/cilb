@@ -3,12 +3,14 @@
 namespace Drupal\Tests\webform_civicrm\FunctionalJavascript;
 
 use Drupal\Core\Url;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests submitting a Webform with CiviCRM: single contact + custom fields.
  *
  * @group webform_civicrm
  */
+#[RunTestsInSeparateProcesses]
 final class MultiCustomFieldsSubmissionTest extends WebformCivicrmTestBase {
 
   /**
@@ -31,6 +33,7 @@ final class MultiCustomFieldsSubmissionTest extends WebformCivicrmTestBase {
    */
   private $_contact1;
   private $_contact2;
+  private $_hh;
 
   private function createMultiValueCustomFields() {
     $this->_customFields = [];
