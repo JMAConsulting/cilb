@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4e52f871df4f7e01e470b3be62268d42",
+    "content-hash": "6bae27802e3a883646f58adb8f7b7cb8",
     "packages": [
         {
             "name": "adrienrn/php-mimetyper",
@@ -2833,17 +2833,17 @@
         },
         {
             "name": "drupal/civicrm_entity",
-            "version": "4.0.6",
+            "version": "4.0.11",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/civicrm_entity.git",
-                "reference": "4.0.6"
+                "reference": "4.0.11"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/civicrm_entity-4.0.6.zip",
-                "reference": "4.0.6",
-                "shasum": "bc1d5262fb307278b0e43198d9a35ceb410ad493"
+                "url": "https://ftp.drupal.org/files/projects/civicrm_entity-4.0.11.zip",
+                "reference": "4.0.11",
+                "shasum": "463dc4f80daf63b788818c778824d2f12392a105"
             },
             "require": {
                 "civicrm/civicrm-drupal-8": "*",
@@ -2855,8 +2855,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "4.0.6",
-                    "datestamp": "1781651486",
+                    "version": "4.0.11",
+                    "datestamp": "1794617431",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -2877,16 +2877,16 @@
                     "homepage": "https://www.drupal.org/user/249551"
                 },
                 {
-                    "name": "jitendrapurohit",
-                    "homepage": "https://www.drupal.org/user/2810707"
-                },
-                {
                     "name": "markusa",
                     "homepage": "https://www.drupal.org/user/142798"
                 },
                 {
                     "name": "mglaman",
                     "homepage": "https://www.drupal.org/user/2416470"
+                },
+                {
+                    "name": "rafad",
+                    "homepage": "https://www.drupal.org/user/3840089"
                 },
                 {
                     "name": "seamus_lee",
@@ -2899,10 +2899,15 @@
             ],
             "description": "Expose CiviCRM entities as Drupal entities.",
             "homepage": "http://drupal.org/project/civicrm_entity",
+            "keywords": [
+                "Actively maintained",
+                "Integrations"
+            ],
             "support": {
                 "source": "https://git.drupalcode.org/project/civicrm_entity",
                 "error": "Invalid dependency: \"civicrm\" is an unknown drupal 8 package name"
-            }
+            },
+            "published-time": "2026-11-14T00:48:35+00:00"
         },
         {
             "name": "drupal/civicrm_group_roles-civicrm_group_roles",
@@ -3368,17 +3373,17 @@
         },
         {
             "name": "drupal/entity_print",
-            "version": "2.20.0",
+            "version": "2.21.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/entity_print.git",
-                "reference": "8.x-2.20"
+                "reference": "8.x-2.21"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/entity_print-8.x-2.20.zip",
-                "reference": "8.x-2.20",
-                "shasum": "e89ff5234eb1dd4d2f6e500cdf594272c9f216a1"
+                "url": "https://ftp.drupal.org/files/projects/entity_print-8.x-2.21.zip",
+                "reference": "8.x-2.21",
+                "shasum": "d6a3db4717109079bbbea93f53a9b4e77bfdbc13"
             },
             "require": {
                 "dompdf/dompdf": ">=2.0.7",
@@ -3394,8 +3399,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-2.20",
-                    "datestamp": "1794419450",
+                    "version": "8.x-2.21",
+                    "datestamp": "1796835943",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -3442,7 +3447,8 @@
             ],
             "support": {
                 "source": "https://git.drupalcode.org/project/entity_print"
-            }
+            },
+            "published-time": "2026-12-09T03:26:01+00:00"
         },
         {
             "name": "drupal/jquery_ui",
@@ -3891,17 +3897,17 @@
         },
         {
             "name": "drupal/menu_per_role",
-            "version": "1.8.0",
+            "version": "1.10.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/menu_per_role.git",
-                "reference": "8.x-1.8"
+                "reference": "8.x-1.10"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/menu_per_role-8.x-1.8.zip",
-                "reference": "8.x-1.8",
-                "shasum": "4e7c27df2dfa3e4365b6069c78ffd11741f45c21"
+                "url": "https://ftp.drupal.org/files/projects/menu_per_role-8.x-1.10.zip",
+                "reference": "8.x-1.10",
+                "shasum": "cf422363acc29d1606a7bc6654671ac4ffc51e7f"
             },
             "require": {
                 "drupal/core": "^10.2 || ^11"
@@ -3909,8 +3915,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-1.8",
-                    "datestamp": "1726948034",
+                    "version": "8.x-1.10",
+                    "datestamp": "1796071256",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -3935,6 +3941,10 @@
                     "homepage": "https://www.drupal.org/user/16747"
                 },
                 {
+                    "name": "grask0",
+                    "homepage": "https://www.drupal.org/user/2565426"
+                },
+                {
                     "name": "grimreaper",
                     "homepage": "https://www.drupal.org/user/2388214"
                 },
@@ -3945,9 +3955,14 @@
             ],
             "description": "Allows restricting access to menu items per role.",
             "homepage": "https://www.drupal.org/project/menu_per_role",
+            "keywords": [
+                "Content display",
+                "Minimally maintained"
+            ],
             "support": {
                 "source": "https://git.drupalcode.org/project/menu_per_role"
-            }
+            },
+            "published-time": "2026-11-30T20:40:36+00:00"
         },
         {
             "name": "drupal/nagios",
@@ -4259,21 +4274,21 @@
         },
         {
             "name": "drupal/smtp",
-            "version": "1.4.0",
+            "version": "1.6.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/smtp.git",
-                "reference": "8.x-1.4"
+                "reference": "8.x-1.6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/smtp-8.x-1.4.zip",
-                "reference": "8.x-1.4",
-                "shasum": "963b4670dc609f30a8c003d888d88893d0841b21"
+                "url": "https://ftp.drupal.org/files/projects/smtp-8.x-1.6.zip",
+                "reference": "8.x-1.6",
+                "shasum": "6867274f261531a7f1fa3f483e7bb219681b85f1"
             },
             "require": {
-                "drupal/core": "^9.5 || ^10 || ^11",
-                "phpmailer/phpmailer": "^6.1.7"
+                "drupal/core": "^10.3 || ^11 || ^12",
+                "phpmailer/phpmailer": "^7.4.0"
             },
             "suggest": {
                 "drupal/mailsystem": "Allows using SMTP alongside other mail modules."
@@ -4281,8 +4296,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-1.4",
-                    "datestamp": "1722032780",
+                    "version": "8.x-1.6",
+                    "datestamp": "1796765639",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -4297,6 +4312,10 @@
                 "GPL-2.0-or-later"
             ],
             "authors": [
+                {
+                    "name": "bluegeek9",
+                    "homepage": "https://www.drupal.org/user/1286304"
+                },
                 {
                     "name": "japerry",
                     "homepage": "https://www.drupal.org/user/45640"
@@ -4318,46 +4337,48 @@
                     "homepage": "https://www.drupal.org/user/1773304"
                 },
                 {
-                    "name": "wundo",
-                    "homepage": "https://www.drupal.org/user/25523"
+                    "name": "vikingew",
+                    "homepage": "https://www.drupal.org/user/93281"
                 },
                 {
-                    "name": "yettyn",
-                    "homepage": "https://www.drupal.org/user/93281"
+                    "name": "wundo",
+                    "homepage": "https://www.drupal.org/user/25523"
                 }
             ],
             "description": "Allow for site emails to be sent through an SMTP server of your choice.",
             "homepage": "https://www.drupal.org/project/smtp",
+            "keywords": [
+                "Actively maintained",
+                "Automation"
+            ],
             "support": {
                 "source": "https://git.drupalcode.org/project/smtp",
                 "issues": "https://www.drupal.org/project/issues/smtp"
-            }
+            },
+            "published-time": "2026-12-08T21:33:39+00:00"
         },
         {
             "name": "drupal/token",
-            "version": "1.17.0",
+            "version": "1.18.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/token.git",
-                "reference": "8.x-1.17"
+                "reference": "8.x-1.18"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/token-8.x-1.17.zip",
-                "reference": "8.x-1.17",
-                "shasum": "21d11adf0be16f1aa95b6348b4ceadbe9a625824"
+                "url": "https://ftp.drupal.org/files/projects/token-8.x-1.18.zip",
+                "reference": "8.x-1.18",
+                "shasum": "7db67f644c83136cac78c7c5dbaef29599e7a7d7"
             },
             "require": {
-                "drupal/core": "^10.3 || ^11"
-            },
-            "require-dev": {
-                "drupal/book": "^1 || ^2"
+                "drupal/core": "^10.3 || ^11 || ^12"
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-1.17",
-                    "datestamp": "1767942434",
+                    "version": "8.x-1.18",
+                    "datestamp": "1793355985",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -4403,7 +4424,8 @@
             "homepage": "https://www.drupal.org/project/token",
             "support": {
                 "source": "https://git.drupalcode.org/project/token"
-            }
+            },
+            "published-time": "2026-10-30T10:26:03+00:00"
         },
         {
             "name": "drupal/user_email_verification",
@@ -4455,17 +4477,17 @@
         },
         {
             "name": "drupal/webform",
-            "version": "6.3.1",
+            "version": "6.3.2",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/webform.git",
-                "reference": "6.3.1"
+                "reference": "6.3.2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/webform-6.3.1.zip",
-                "reference": "6.3.1",
-                "shasum": "f737cb4e614df7f54b9bb77fe40109e7abab789b"
+                "url": "https://ftp.drupal.org/files/projects/webform-6.3.2.zip",
+                "reference": "6.3.2",
+                "shasum": "0109781672699a81ac30ddc8ab2d500050e6fed5"
             },
             "require": {
                 "drupal/core": "^10.3 || ^11.0"
@@ -4511,8 +4533,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "6.3.1",
-                    "datestamp": "1790179518",
+                    "version": "6.3.2",
+                    "datestamp": "1796837556",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -4554,12 +4576,17 @@
             ],
             "description": "Enables the creation of webforms and questionnaires.",
             "homepage": "https://drupal.org/project/webform",
+            "keywords": [
+                "Actively maintained",
+                "Integrations"
+            ],
             "support": {
                 "source": "https://git.drupalcode.org/project/webform",
                 "issues": "https://www.drupal.org/project/issues/webform?version=8.x",
                 "docs": "https://www.drupal.org/docs/8/modules/webform",
                 "forum": "https://drupal.stackexchange.com/questions/tagged/webform"
-            }
+            },
+            "published-time": "2026-12-09T17:30:35+00:00"
         },
         {
             "name": "drupal/webform_authorizenet",
@@ -4614,17 +4641,17 @@
         },
         {
             "name": "drupal/webform_civicrm",
-            "version": "6.3.3",
+            "version": "6.3.6",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/webform_civicrm.git",
-                "reference": "6.3.3"
+                "reference": "6.3.6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/webform_civicrm-6.3.3.zip",
-                "reference": "6.3.3",
-                "shasum": "cbfa4fff3b4e0406e6509a8c8a0da4637d32e906"
+                "url": "https://ftp.drupal.org/files/projects/webform_civicrm-6.3.6.zip",
+                "reference": "6.3.6",
+                "shasum": "80d19060db5e98a039f6ee6eeaccfe27e63fe124"
             },
             "require": {
                 "civicrm/civicrm-drupal-8": "*",
@@ -4634,8 +4661,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "6.3.3",
-                    "datestamp": "1781925826",
+                    "version": "6.3.6",
+                    "datestamp": "1791472330",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -4672,7 +4699,8 @@
             "support": {
                 "source": "http://cgit.drupalcode.org/webform_civicrm",
                 "issues": "https://www.drupal.org/project/issues/webform_civicrm"
-            }
+            },
+            "published-time": "2026-10-08T15:11:50+00:00"
         },
         {
             "name": "drush/drush",
@@ -7655,16 +7683,16 @@
         },
         {
             "name": "phpmailer/phpmailer",
-            "version": "v6.9.3",
+            "version": "v7.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPMailer/PHPMailer.git",
-                "reference": "2f5c94fe7493efc213f643c23b1b1c249d40f47e"
+                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/2f5c94fe7493efc213f643c23b1b1c249d40f47e",
-                "reference": "2f5c94fe7493efc213f643c23b1b1c249d40f47e",
+                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
+                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
                 "shasum": ""
             },
             "require": {
@@ -7675,20 +7703,21 @@
             },
             "require-dev": {
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-                "doctrine/annotations": "^1.2.6 || ^1.13.3",
+                "doctrine/annotations": "^1.2.6",
                 "php-parallel-lint/php-console-highlighter": "^1.0.0",
                 "php-parallel-lint/php-parallel-lint": "^1.3.2",
-                "phpcompatibility/php-compatibility": "^9.3.5",
-                "roave/security-advisories": "dev-latest",
-                "squizlabs/php_codesniffer": "^3.7.2",
+                "phpcompatibility/php-compatibility": "^10.0.0@dev",
+                "squizlabs/php_codesniffer": "^3.13.6 || ^4.0.2",
                 "yoast/phpunit-polyfills": "^1.0.4"
             },
             "suggest": {
                 "decomplexity/SendOauth2": "Adapter for using XOAUTH2 authentication",
+                "directorytree/imapengine": "For uploading sent messages via IMAP, see gmail example",
+                "ext-imap": "Needed to support advanced email address parsing according to RFC822",
                 "ext-mbstring": "Needed to send email in multibyte encoding charset or decode encoded addresses",
                 "ext-openssl": "Needed for secure SMTP sending and DKIM signing",
-                "greew/oauth2-azure-provider": "Needed for Microsoft Azure XOAUTH2 authentication",
                 "hayageek/oauth2-yahoo": "Needed for Yahoo XOAUTH2 authentication",
+                "ipwsystems/oauth2-entraid-provider": "Needed for Microsoft Azure (Entra ID) XOAUTH2 authentication",
                 "league/oauth2-google": "Needed for Google XOAUTH2 authentication",
                 "psr/log": "For optional PSR-3 debug logging",
                 "symfony/polyfill-mbstring": "To support UTF-8 if the Mbstring PHP extension is not enabled (^1.2)",
@@ -7724,7 +7753,7 @@
             "description": "PHPMailer is a full-featured email creation and transfer class for PHP",
             "support": {
                 "issues": "https://github.com/PHPMailer/PHPMailer/issues",
-                "source": "https://github.com/PHPMailer/PHPMailer/tree/v6.9.3"
+                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.0"
             },
             "funding": [
                 {
@@ -7732,7 +7761,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-11-24T18:04:13+00:00"
+            "time": "2026-12-07T09:11:57+00:00",
+            "published-time": "2026-12-07T09:13:15+00:00"
         },
         {
             "name": "phpoffice/math",

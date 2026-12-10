@@ -5,6 +5,8 @@ namespace Drupal\entity_print\Controller;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\RevisionableInterface;
+use Drupal\Core\Entity\RevisionableStorageInterface;
 use Drupal\entity_print\Plugin\EntityPrintPluginManagerInterface;
 use Drupal\entity_print\Plugin\ExportTypeManagerInterface;
 use Drupal\entity_print\PrintBuilderInterface;
@@ -86,7 +88,7 @@ class EntityPrintController extends ControllerBase {
     // Create the Print engine plugin.
     $config = $this->config('entity_print.settings');
     $entity_storage = $this->entityTypeManager->getStorage($entity_type);
-    $entity = $revision_id ? $entity_storage->loadRevision($revision_id) : $entity_storage->load($entity_id);
+    $entity = $revision_id !== NULL ? $entity_storage->loadRevision($revision_id) : $entity_storage->load($entity_id);
 
     $print_engine = $this->pluginManager->createSelectedInstance($export_type);
     return (new StreamedResponse(function () use ($entity, $print_engine, $config) {
@@ -114,7 +116,7 @@ class EntityPrintController extends ControllerBase {
    */
   public function viewPrintDebug($export_type, $entity_type, $entity_id, $revision_id = NULL) {
     $entity_storage = $this->entityTypeManager->getStorage($entity_type);
-    $entity = $revision_id ? $entity_storage->loadRevision($revision_id) : $entity_storage->load($entity_id);
+    $entity = $revision_id !== NULL ? $entity_storage->loadRevision($revision_id) : $entity_storage->load($entity_id);
     $use_default_css = $this->config('entity_print.settings')->get('default_css');
     return new Response($this->printBuilder->printHtml($entity, $use_default_css, FALSE));
   }
@@ -134,7 +136,7 @@ class EntityPrintController extends ControllerBase {
    * @param int|null $revision_id
    *   The entity revision id, or NULL if this is not a revision route.
    *
-   * @return \Drupal\Core\Access\AccessResult
+   * @return \Drupal\Core\Access\AccessResultInterface
    *   The access result object.
    */
   public function checkAccess($export_type, $entity_type, $entity_id, $revision_id = NULL) {
@@ -142,50 +144,69 @@ class EntityPrintController extends ControllerBase {
       return AccessResult::forbidden();
     }
 
-    $account = $this->currentUser();
+    // Ensure it's a valid export type.
+    if (!$this->exportTypeManager->hasDefinition($export_type)) {
+      return AccessResult::forbidden();
+    }
 
-    // Invalid storage type.
-    if (!$this->entityTypeManager->hasHandler($entity_type, 'storage')) {
+    // Ensure the entity type supports storage and Entity Print rendering.
+    if (!$this->entityTypeManager->hasHandler($entity_type, 'storage')
+      || !$this->entityTypeManager->hasHandler($entity_type, 'entity_print')
+    ) {
       return AccessResult::forbidden();
     }
 
     $entity_storage = $this->entityTypeManager->getStorage($entity_type);
-    $entity = $revision_id ? $entity_storage->loadRevision($revision_id) : $entity_storage->load($entity_id);
+    if ($revision_id !== NULL) {
+      if (empty($revision_id)
+        || !$entity_storage instanceof RevisionableStorageInterface
+        || !$this->entityTypeManager->getDefinition($entity_type)->isRevisionable()
+      ) {
+        return AccessResult::forbidden();
+      }
+      $entity = $entity_storage->loadRevision($revision_id);
+    }
+    else {
+      $entity = $entity_storage->load($entity_id);
+    }
 
-    if (!$entity) {
-      // Entity or revision was not found.
+    // Ensure revision exists and belongs to a specific entity.
+    if (!$entity || (string) $entity->id() !== (string) $entity_id) {
       return AccessResult::forbidden();
     }
 
-    if ($revision_id && $entity->id() != $entity_id) {
-      // If the entity IDs mismatch, the revision is not for the same entity.
-      return AccessResult::forbidden();
+    // Check user-specific permissions.
+    $account = $this->currentUser();
+
+    // Ensure Entity Print permissions before invoking entity access hooks.
+    $print_access = AccessResult::allowedIfHasPermission($account, 'bypass entity print access');
+    if (!$print_access->isAllowed()) {
+      $print_access = $print_access->orIf(AccessResult::allowedIfHasPermission($account, 'entity print access type ' . $entity_type));
+    }
+    if (!$print_access->isAllowed()) {
+      $print_access = $print_access->orIf(AccessResult::allowedIfHasPermission($account, 'entity print access bundle ' . $entity->bundle()));
     }
 
-    // Ensure it's a valid export type.
-    if (!in_array($export_type, array_keys($this->exportTypeManager->getDefinitions()))) {
-      return AccessResult::forbidden();
+    if (!$print_access->isAllowed()) {
+      return AccessResult::forbidden()
+        ->addCacheableDependency($print_access)
+        ->addCacheableDependency($entity);
     }
 
-    // Check if the user has the permission "bypass entity print access".
-    $access_result = AccessResult::allowedIfHasPermission($account, 'bypass entity print access');
-    if ($access_result->isAllowed()) {
-      return $access_result->andIf($entity->access('view', $account, TRUE));
+    // Ensure access to a default and specific revision.
+    $entity_access = $entity->access('view', $account, TRUE);
+    if ($revision_id !== NULL) {
+      $entity_access = $entity_access->andIf($entity->access('view revision', $account, TRUE));
+      if ($entity instanceof RevisionableInterface && !$entity->isDefaultRevision()) {
+        $default_entity = $entity_storage->load($entity->id());
+        if (!$default_entity) {
+          return AccessResult::forbidden()->addCacheableDependency($entity);
+        }
+        $entity_access = $entity_access->andIf($default_entity->access('view', $account, TRUE));
+      }
     }
 
-    // Check if the user is allowed to view all bundles of the entity type.
-    $access_result = AccessResult::allowedIfHasPermission($account, 'entity print access type ' . $entity_type);
-    if ($access_result->isAllowed()) {
-      return $access_result->andIf($entity->access('view', $account, TRUE));
-    }
-
-    // Check if the user is allowed to view that bundle type.
-    $access_result = AccessResult::allowedIfHasPermission($account, 'entity print access bundle ' . $entity->bundle());
-    if ($access_result->isAllowed()) {
-      return $access_result->andIf($entity->access('view', $account, TRUE));
-    }
-
-    return AccessResult::forbidden();
+    return $print_access->andIf($entity_access);
   }
 
   /**

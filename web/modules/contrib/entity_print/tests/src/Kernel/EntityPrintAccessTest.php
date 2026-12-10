@@ -45,6 +45,7 @@ class EntityPrintAccessTest extends KernelTestBase {
   public function setUp(): void {
     parent::setUp();
     $this->installSchema('system', ['sequences']);
+    $this->installSchema('node', ['node_access']);
     $this->installEntitySchema('user');
     $this->installEntitySchema('node');
     $this->installConfig(['system', 'node', 'filter', 'field']);
@@ -66,7 +67,9 @@ class EntityPrintAccessTest extends KernelTestBase {
     $account = $this->createUser($permissions);
     $this->container->get('current_user')->setAccount($account);
     $controller = EntityPrintController::create($this->container);
-    $this->assertSame($expected_access, $controller->checkAccess('pdf', 'node', $id)->isAllowed());
+    $result = $controller->checkAccess('pdf', 'node', $id);
+    $this->assertSame($expected_access, $result->isAllowed());
+    $this->assertContains('user.permissions', $result->getCacheContexts());
   }
 
   /**
@@ -134,6 +137,86 @@ class EntityPrintAccessTest extends KernelTestBase {
       'access content',
     ]);
     $this->assertTrue($this->checkAccess($account, 'user', $account->id()), 'User with "type user" permission and access content permission is allowed to see the content.');
+  }
+
+  /**
+   * Test access to print a node revision.
+   *
+   * @covers ::checkAccess
+   * @dataProvider revisionAccessDataProvider
+   */
+  public function testRevisionAccess(array $permissions, bool $unpublish, bool $expected_access) {
+    $node = $this->createNode(['type' => 'page', 'status' => 1]);
+    $revision_id = $node->getRevisionId();
+
+    $node->setNewRevision(TRUE);
+    if ($unpublish) {
+      $node->setUnpublished();
+    }
+    $node->save();
+
+    $account = $this->createUser($permissions);
+    $this->container->get('current_user')->setAccount($account);
+    $controller = EntityPrintController::create($this->container);
+    $this->assertSame($expected_access, $controller->checkAccess('pdf', 'node', $node->id(), $revision_id)->isAllowed());
+  }
+
+  /**
+   * Data provider for testRevisionAccess().
+   */
+  public static function revisionAccessDataProvider() {
+    return [
+      'Print permission without a revision permission cannot print a revision.' =>
+        [['bypass entity print access', 'access content'], FALSE, FALSE],
+      'Per entity type permission without a revision permission cannot print a revision.' =>
+        [['entity print access type node', 'access content'], FALSE, FALSE],
+      'Per bundle permission without a revision permission cannot print a revision.' =>
+        [['entity print access bundle page', 'access content'], FALSE, FALSE],
+      'Revision permission without a print permission cannot print a revision.' =>
+        [['view all revisions', 'access content'], FALSE, FALSE],
+      'Print and "view all revisions" permissions can print a revision.' =>
+        [['entity print access type node', 'view all revisions', 'access content'], FALSE, TRUE],
+      'Print and per bundle revision permissions can print a revision.' =>
+        [['entity print access bundle page', 'view page revisions', 'access content'], FALSE, TRUE],
+      'Incorrect bundle revision permission cannot print a revision.' =>
+        [['entity print access type node', 'view article revisions', 'access content'], FALSE, FALSE],
+      'Revision of an unpublished node cannot be printed.' =>
+        [['bypass entity print access', 'view all revisions', 'access content'], TRUE, FALSE],
+      'Revision of an unpublished node can be printed with "bypass node access".' =>
+        [['bypass entity print access', 'view all revisions', 'bypass node access', 'access content'], TRUE, TRUE],
+    ];
+  }
+
+  /**
+   * Tests edge cases and security guards in revision and entity type access.
+   *
+   * @covers ::checkAccess
+   */
+  public function testRevisionAndEntityTypeSecurityGuards() {
+    $node_a = $this->createNode(['type' => 'page', 'status' => 1]);
+    $node_b = $this->createNode(['type' => 'page', 'status' => 1]);
+
+    $account = $this->createUser([
+      'bypass entity print access',
+      'view all revisions',
+      'access content',
+      'administer permissions',
+    ]);
+    $this->container->get('current_user')->setAccount($account);
+    $controller = EntityPrintController::create($this->container);
+
+    // Falsy revision ID '0' must be denied rather than loading default entity.
+    $this->assertTrue($controller->checkAccess('pdf', 'node', $node_a->id(), '0')->isForbidden());
+
+    // Revision belonging to a different entity must be denied.
+    $this->assertTrue($controller->checkAccess('pdf', 'node', $node_a->id(), $node_b->getRevisionId())->isForbidden());
+
+    // Revision ID on a non-revisionable entity type must be denied cleanly.
+    $this->assertTrue($controller->checkAccess('pdf', 'user', $account->id(), 1)->isForbidden());
+
+    // Config entity without an entity_print handler must be denied cleanly.
+    $this->assertTrue($controller->checkAccess('pdf', 'user_role', 'anonymous')->isForbidden());
+    $this->assertTrue($controller->checkAccess('pdf', 'user_role', 'anonymous', 1)->isForbidden());
   }
 
   /**

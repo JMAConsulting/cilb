@@ -185,7 +185,10 @@ class CiviEntityStorage extends SqlContentEntityStorage {
     if (!empty($ids)) {
       $options = [
         'id' => ['IN' => $ids],
-        'return' => array_keys($fields),
+        // 'group' and 'tag' are filters of Contact.get, not entity fields.
+        // Returning them joins the group, smart group cache and tag tables
+        // for every contact, and nothing reads the result.
+        'return' => array_values(array_diff(array_keys($fields), ['group', 'tag'])),
         'options' => ['limit' => 0],
       ];
 
@@ -549,10 +552,12 @@ class CiviEntityStorage extends SqlContentEntityStorage {
    *   defaults to FALSE.
    * @param bool $load_from_revision
    *   Boolean to load from revision.
+   * @param array &$translations
+   *   List of translations, keyed on the entity ID.
    *
    * @throws \Drupal\Core\Entity\Sql\SqlContentEntityStorageException
    */
-  protected function loadFromDedicatedTables(array &$values, $load_from_revision = FALSE) {
+  protected function loadFromDedicatedTables(array &$values, $load_from_revision = FALSE, &$translations = []) {
     if (empty($values)) {
       return;
     }
