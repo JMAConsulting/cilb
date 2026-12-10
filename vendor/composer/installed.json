@@ -541,7 +541,6 @@
                 "zetacomponents/mail": "~1.9.4"
             },
             "time": "2026-12-02T23:18:58+00:00",
-            "published-time": "2026-12-03T01:38:36+00:00",
             "type": "library",
             "extra": {
                 "patches": {
@@ -1052,7 +1051,6 @@
                 "composer/installers": "^1 || ^2"
             },
             "time": "2026-10-18T04:09:56+00:00",
-            "published-time": "2026-12-03T01:38:37+00:00",
             "type": "drupal-module",
             "extra": {
                 "installer-name": "civicrm"
@@ -1112,7 +1110,6 @@
                 "shasum": ""
             },
             "time": "2026-10-08T19:57:09+00:00",
-            "published-time": "2026-12-03T01:38:42+00:00",
             "type": "library",
             "installation-source": "dist",
             "notification-url": "https://packagist.org/downloads/",
@@ -2416,7 +2413,6 @@
                 "squizlabs/php_codesniffer": "^3.5"
             },
             "time": "2026-11-30T18:51:14+00:00",
-            "published-time": "2026-11-30T05:57:01+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -2740,17 +2736,17 @@
         },
         {
             "name": "dragonmantank/cron-expression",
-            "version": "v3.3.3",
-            "version_normalized": "3.3.3.0",
+            "version": "v3.4.0",
+            "version_normalized": "3.4.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/dragonmantank/cron-expression.git",
-                "reference": "adfb1f505deb6384dc8b39804c5065dd3c8c8c0a"
+                "reference": "8c784d071debd117328803d86b2097615b457500"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/dragonmantank/cron-expression/zipball/adfb1f505deb6384dc8b39804c5065dd3c8c8c0a",
-                "reference": "adfb1f505deb6384dc8b39804c5065dd3c8c8c0a",
+                "url": "https://api.github.com/repos/dragonmantank/cron-expression/zipball/8c784d071debd117328803d86b2097615b457500",
+                "reference": "8c784d071debd117328803d86b2097615b457500",
                 "shasum": ""
             },
             "require": {
@@ -2763,11 +2759,15 @@
             "require-dev": {
                 "phpstan/extension-installer": "^1.0",
                 "phpstan/phpstan": "^1.0",
-                "phpstan/phpstan-webmozart-assert": "^1.0",
                 "phpunit/phpunit": "^7.0|^8.0|^9.0"
             },
-            "time": "2023-08-10T19:36:49+00:00",
+            "time": "2024-10-09T13:47:03+00:00",
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "3.x-dev"
+                }
+            },
             "installation-source": "dist",
             "autoload": {
                 "psr-4": {
@@ -2792,7 +2792,7 @@
             ],
             "support": {
                 "issues": "https://github.com/dragonmantank/cron-expression/issues",
-                "source": "https://github.com/dragonmantank/cron-expression/tree/v3.3.3"
+                "source": "https://github.com/dragonmantank/cron-expression/tree/v3.4.0"
             },
             "funding": [
                 {
@@ -2966,7 +2966,6 @@
             "require-dev": {
                 "drupal/fullcalendar_view": "^5.0"
             },
-            "published-time": "2026-11-14T00:48:35+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -3530,7 +3529,6 @@
             "suggest": {
                 "mikehaertl/phpwkhtmltopdf": "PhpWkhtmlToPdf provides the PHP library to use Wkhtmltopdf"
             },
-            "published-time": "2026-12-09T03:26:01+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -4073,7 +4071,6 @@
             "require": {
                 "drupal/core": "^10.2 || ^11"
             },
-            "published-time": "2026-11-30T20:40:36+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -4472,7 +4469,6 @@
             "suggest": {
                 "drupal/mailsystem": "Allows using SMTP alongside other mail modules."
             },
-            "published-time": "2026-12-08T21:33:39+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -4556,7 +4552,6 @@
             "require": {
                 "drupal/core": "^10.3 || ^11 || ^12"
             },
-            "published-time": "2026-10-30T10:26:03+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -4722,7 +4717,6 @@
                 "drupal/jquery_ui_buttons": "Provides jQuery UI Checkboxradio library. Required by the Webform jQueryUI Buttons module. The Webform jQueryUI Buttons module is deprecated because jQueryUI is no longer maintained.",
                 "drupal/jquery_ui_datepicker": "Provides jQuery UI Datepicker library. Required to support datepickers. The Webform jQueryUI Datepicker module is deprecated because jQueryUI is no longer maintained."
             },
-            "published-time": "2026-12-09T17:30:35+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -4856,7 +4850,6 @@
                 "drupal/core": "^9.4 || ^10 || ^11",
                 "drupal/webform": "^6.0"
             },
-            "published-time": "2026-10-08T15:11:50+00:00",
             "type": "drupal-module",
             "extra": {
                 "drupal": {
@@ -5749,7 +5742,6 @@
                 "phpunit/phpunit": "^9.6.29"
             },
             "time": "2026-11-30T13:47:30+00:00",
-            "published-time": "2026-11-30T13:47:49+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -5983,7 +5975,6 @@
                 "ext-sqlite3": "Required to use the package with the SQLite3 extension"
             },
             "time": "2026-11-30T21:07:12+00:00",
-            "published-time": "2026-11-30T21:10:34+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -6808,7 +6799,6 @@
                 "phpunit/phpunit": "^9.0"
             },
             "time": "2026-11-28T17:47:43+00:00",
-            "published-time": "2026-11-28T17:48:41+00:00",
             "bin": [
                 "bin/php-parse"
             ],
@@ -6877,7 +6867,6 @@
                 "symfony/error-handler": "^4.4"
             },
             "time": "2026-11-26T08:19:16+00:00",
-            "published-time": "2026-11-26T08:20:50+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -7301,6 +7290,7 @@
             "extra": {
                 "patches_applied": {
                     "Apply CiviCRM Customisations for the pear:db package": "https://download.civicrm.org/patches/47e125fec0c789b095880fa65c6037210b01179290d5727b22b70fa77333496b/pear_db_civicrm_changes.patch",
+                    "Don't reselect the database before every statement (pear/DB#51)": "https://download.civicrm.org/patches/1353ff0c33d10b7c1c571173267786aaea4ad22cead599d25031fedbba492017/select-db-once.patch",
                     "Ensure that error messages about MySQL-SSL connections are reported": "https://download.civicrm.org/patches/a6e31a769218801fb1fb3d679ff72d3d8a7c5637d3bb7b78680cd7809552e0c6/mysqli-ssl.patch"
                 }
             },
@@ -7442,11 +7432,6 @@
             },
             "time": "2024-01-15T21:56:23+00:00",
             "type": "library",
-            "extra": {
-                "patches_applied": {
-                    "Apply CiviCRM Customisations for CRM-1367 and CRM-5946": "https://download.civicrm.org/patches/00da3cfcfe0d24420665f3015a5d3ea72dc331a52636f009883892ed3c7fbf84/pear-mail.patch"
-                }
-            },
             "installation-source": "dist",
             "autoload": {
                 "psr-0": {
@@ -7513,7 +7498,6 @@
                 "phpunit/phpunit": "^4.8.35 || ^5.7.21 || ^6 || ^7 || ^9 || ^10 || ^11"
             },
             "time": "2026-11-26T19:07:56+00:00",
-            "published-time": "2026-11-26T19:11:54+00:00",
             "type": "library",
             "extra": {
                 "patches_applied": {
@@ -7581,11 +7565,6 @@
             },
             "time": "2026-01-04T22:03:47+00:00",
             "type": "library",
-            "extra": {
-                "patches_applied": {
-                    "Add in CiviCRM custom error message for CRM-8744": "https://download.civicrm.org/patches/ee02d81d09432e524b249c9d874c9756b88924df8f5a8d69b19e8b4d6f532327/error-msg.patch"
-                }
-            },
             "installation-source": "dist",
             "autoload": {
                 "psr-0": {
@@ -8061,7 +8040,6 @@
                 "thenetworg/oauth2-azure": "Needed for Microsoft XOAUTH2 authentication"
             },
             "time": "2026-12-07T09:11:57+00:00",
-            "published-time": "2026-12-07T09:13:15+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -8472,7 +8450,6 @@
                 "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations."
             },
             "time": "2026-11-20T07:39:42+00:00",
-            "published-time": "2026-11-20T07:45:20+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -8580,7 +8557,6 @@
                 "phpunit/phpunit": "^5.7|^6.0|^9.4"
             },
             "time": "2026-11-20T08:10:24+00:00",
-            "published-time": "2026-11-20T08:12:44+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -9184,7 +9160,6 @@
                 "phpunit/phpunit": "^9.6"
             },
             "time": "2026-11-30T11:39:30+00:00",
-            "published-time": "2026-11-30T11:40:18+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -10119,7 +10094,6 @@
                 "smarty/smarty-lexer": "^4.0.2"
             },
             "time": "2026-11-27T09:56:25+00:00",
-            "published-time": "2026-11-27T10:36:55+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -10266,7 +10240,6 @@
                 "symfony/yaml": "^5.4|^6.0|^7.0"
             },
             "time": "2026-11-09T11:41:22+00:00",
-            "published-time": "2026-11-25T09:21:06+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -14071,6 +14044,7 @@
             "type": "library",
             "extra": {
                 "patches_applied": {
+                    "Fix warnings on PHP 8.6": "https://download.civicrm.org/patches/1c3a4594c7e52a2ff5a6b21ab0833e339d0f7bf908c55db96afac04f57d695d5/php86.patch",
                     "Fix warnings on PHP 8.4 and PHP 8.5": "https://download.civicrm.org/patches/1f01239f400e9aff4e59c2e744fc73bdfb48c6c3b0e93665851b7be763b2716b/php84-php85.patch"
                 }
             },
