@@ -9,8 +9,6 @@ use Drupal\Tests\Traits\Core\PathAliasTestTrait;
 
 /**
  * Tests URL alias migration.
- *
- * @group path
  */
 abstract class MigrateUrlAliasTestBase extends MigrateDrupal7TestBase {
 
@@ -26,6 +24,8 @@ abstract class MigrateUrlAliasTestBase extends MigrateDrupal7TestBase {
     'path',
     'path_alias',
     'text',
+    'text_with_summary',
+    'filter',
   ];
 
   /**

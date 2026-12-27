@@ -8,12 +8,13 @@ use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Tests\Core\Menu\LocalTaskIntegrationTestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests existence of system local tasks.
- *
- * @group system
  */
+#[Group('system')]
 class SystemLocalTasksTest extends LocalTaskIntegrationTestBase {
 
   /**
@@ -35,17 +36,17 @@ class SystemLocalTasksTest extends LocalTaskIntegrationTestBase {
 
     $this->themeHandler = $this->createMock('Drupal\Core\Extension\ThemeHandlerInterface');
 
-    $theme = new Extension($this->root, 'theme', 'core/themes/olivero', 'olivero.info.yml');
+    $theme = new Extension($this->root, 'theme', 'core/themes/stark', 'stark.info.yml');
     $theme->status = 1;
-    $theme->info = ['name' => 'olivero'];
-    $this->themeHandler->expects($this->any())
+    $theme->info = ['name' => 'stark'];
+    $this->themeHandler->expects($this->once())
       ->method('listInfo')
       ->willReturn([
-        'olivero' => $theme,
+        'stark' => $theme,
       ]);
     $this->themeHandler->expects($this->any())
       ->method('hasUi')
-      ->with('olivero')
+      ->with('stark')
       ->willReturn(TRUE);
     $this->container->set('theme_handler', $this->themeHandler);
 
@@ -66,9 +67,8 @@ class SystemLocalTasksTest extends LocalTaskIntegrationTestBase {
 
   /**
    * Tests local task existence.
-   *
-   * @dataProvider getSystemAdminRoutes
    */
+  #[DataProvider('getSystemAdminRoutes')]
   public function testSystemAdminLocalTasks($route, $expected): void {
     $this->assertLocalTasks($route, $expected);
   }
@@ -83,7 +83,7 @@ class SystemLocalTasksTest extends LocalTaskIntegrationTestBase {
         'system.theme_settings_theme',
         [
           ['system.themes_page', 'system.theme_settings'],
-          ['system.theme_settings_global', 'system.theme_settings_theme:olivero'],
+          ['system.theme_settings_global', 'system.theme_settings_theme:stark'],
         ],
       ],
       [

@@ -492,7 +492,7 @@ class AuthorizeNetHandler extends WebformHandlerBase {
         }
       }
       catch (\Exception $e) {
-        watchdog_exception('webform_authorizenet', $e);
+        \Drupal\Core\Utility\Error::logException(\Drupal::logger('webform_authorizenet'), $e);
       }
     }
   }

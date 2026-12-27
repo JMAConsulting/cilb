@@ -7,14 +7,15 @@ namespace Drupal\Tests\media_library\FunctionalJavascript;
 use Drupal\media\Entity\Media;
 use Drupal\media_test_oembed\Controller\ResourceController;
 use Drupal\Tests\media\Traits\OEmbedTestTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 // cspell:ignore Drupalin Hustlin Schipulcon
-
 /**
  * Tests that oEmbed media can be added in the Media library's widget.
- *
- * @group media_library
  */
+#[Group('media_library')]
+#[RunTestsInSeparateProcesses]
 class WidgetOEmbedTest extends MediaLibraryTestBase {
 
   use OEmbedTestTrait;
@@ -108,7 +109,7 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     $assert_session->checkboxChecked("media_library_select_form[$added_media_id]");
 
     // Assert the created oEmbed video is correctly added to the widget.
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
     $this->waitForText($youtube_title);
 
     // Open the media library again for the unlimited field and go to the tab
@@ -124,10 +125,10 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     // assertWaitOnAjaxRequest() required for input "id" attributes to
     // consistently match their label's "for" attribute.
     $assert_session->assertWaitOnAjaxRequest();
-    $this->waitForText('No matching provider found.');
+    $this->waitForText('No matching oEmbed provider found for resource:');
     // Assert we can not add a video ID that doesn't exist. We need to use a
     // video ID that will not be filtered by the regex, because otherwise the
-    // message 'No matching provider found.' will be returned.
+    // message 'No matching oEmbed provider found for resource: "..."' will be returned.
     $page->fillField('Add Type Five via URL', 'https://www.youtube.com/watch?v=PWjcqE3QKBg1');
     $page->pressButton('Add');
     // assertWaitOnAjaxRequest() required for input "id" attributes to
@@ -213,7 +214,7 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     $this->pressSaveButton();
     $page->uncheckField("media_library_select_form[$selected_item_id]");
     $this->waitForText('1 item selected');
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
     $this->waitForText('Another video');
 
     // Assert removing an added oEmbed media item before save works as expected.
@@ -296,7 +297,7 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     $assert_session->checkboxChecked("media_library_select_form[$added_media_id]");
 
     // Assert the created oEmbed video is correctly added to the widget.
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
     $this->waitForText($youtube_title);
 
     // Open the media library again for the unlimited field and go to the tab
@@ -312,10 +313,10 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     // assertWaitOnAjaxRequest() required for input "id" attributes to
     // consistently match their label's "for" attribute.
     $assert_session->assertWaitOnAjaxRequest();
-    $this->waitForText('No matching provider found.');
+    $this->waitForText('No matching oEmbed provider found for resource:');
     // Assert we can not add a video ID that doesn't exist. We need to use a
     // video ID that will not be filtered by the regex, because otherwise the
-    // message 'No matching provider found.' will be returned.
+    // message 'No matching oEmbed provider found for resource: "..."' will be returned.
     $page->fillField('Add Type Five via URL', 'https://www.youtube.com/watch?v=PWjcqE3QKBg1');
     $page->pressButton('Add');
     // assertWaitOnAjaxRequest() required for input "id" attributes to
@@ -382,7 +383,7 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     $this->waitForText('The media item has been created but has not yet been saved.');
 
     $this->saveAnd('insert');
-    $this->waitForText('Added one media item.');
+    $this->waitForText('Added 1 media item.');
     $this->waitForNoText('Add or select media');
     $this->waitForText($vimeo_title);
 
@@ -418,7 +419,7 @@ class WidgetOEmbedTest extends MediaLibraryTestBase {
     $assert_session->checkboxChecked('Select Another video');
     $assert_session->checkboxNotChecked("Select $vimeo_title");
     $assert_session->hiddenFieldValueEquals('current_selection', $added_media_id);
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
     $this->waitForText('Another video');
 
     // Assert removing an added oEmbed media item before save works as expected.

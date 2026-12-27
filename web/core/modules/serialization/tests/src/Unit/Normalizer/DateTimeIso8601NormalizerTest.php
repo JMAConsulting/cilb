@@ -10,12 +10,17 @@ use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemBase;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\TypedData\DataDefinition;
 use Drupal\Core\TypedData\Plugin\DataType\DateTimeIso8601;
 use Drupal\Core\TypedData\Plugin\DataType\IntegerData;
 use Drupal\Core\TypedData\Type\DateTimeInterface;
 use Drupal\datetime\Plugin\Field\FieldType\DateTimeItem;
 use Drupal\serialization\Normalizer\DateTimeIso8601Normalizer;
+use Drupal\Tests\serialization\Traits\JsonSchemaTestTrait;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
@@ -23,12 +28,14 @@ use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 /**
  * Unit test coverage for the "datetime_iso8601" @DataType.
  *
- * @coversDefaultClass \Drupal\serialization\Normalizer\DateTimeIso8601Normalizer
- * @group serialization
  * @see \Drupal\Core\TypedData\Plugin\DataType\DateTimeIso8601
  * @see \Drupal\datetime\Plugin\Field\FieldType\DateTimeItem::DATETIME_TYPE_DATE
  */
+#[CoversClass(DateTimeIso8601Normalizer::class)]
+#[Group('serialization')]
 class DateTimeIso8601NormalizerTest extends UnitTestCase {
+
+  use JsonSchemaTestTrait;
 
   /**
    * The tested data type's normalizer.
@@ -62,7 +69,7 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::supportsNormalization
+   * Tests supports normalization.
    */
   public function testSupportsNormalization(): void {
     $this->assertTrue($this->normalizer->supportsNormalization($this->data->reveal()));
@@ -75,16 +82,16 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::supportsDenormalization
+   * Tests supports denormalization.
    */
   public function testSupportsDenormalization(): void {
     $this->assertTrue($this->normalizer->supportsDenormalization($this->data->reveal(), DateTimeIso8601::class));
   }
 
   /**
-   * @covers ::normalize
-   * @dataProvider providerTestNormalize
+   * Tests normalize.
    */
+  #[DataProvider('providerTestNormalize')]
   public function testNormalize($parent_field_item_class, $datetime_type, $expected_format): void {
     $formatted_string = $this->randomMachineName();
 
@@ -119,9 +126,9 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::normalize
-   * @dataProvider providerTestNormalize
+   * Tests normalize when null.
    */
+  #[DataProvider('providerTestNormalize')]
   public function testNormalizeWhenNull($parent_field_item_class, $datetime_type, $expected_format): void {
     $field_item = $this->prophesize($parent_field_item_class);
     if ($parent_field_item_class === DateTimeItem::class) {
@@ -152,6 +159,7 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
    * Data provider for testNormalize.
    *
    * @return array
+   *   The data provider array.
    */
   public static function providerTestNormalize() {
     return [
@@ -179,10 +187,8 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
 
   /**
    * Tests the denormalize function with good data.
-   *
-   * @covers ::denormalize
-   * @dataProvider providerTestDenormalizeValidFormats
    */
+  #[DataProvider('providerTestDenormalizeValidFormats')]
   public function testDenormalizeValidFormats($type, $normalized, $expected): void {
     $field_definition = $this->prophesize(FieldDefinitionInterface::class);
     $field_definition->getSetting('datetime_type')->willReturn($type === 'date-only' ? DateTimeItem::DATETIME_TYPE_DATE : DateTimeItem::DATETIME_TYPE_DATETIME);
@@ -196,6 +202,7 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
    * Data provider for testDenormalizeValidFormats.
    *
    * @return array
+   *   An array of test cases.
    */
   public static function providerTestDenormalizeValidFormats() {
     $data = [];
@@ -214,12 +221,10 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
 
   /**
    * Tests the denormalize function with bad data for the date-only case.
-   *
-   * @covers ::denormalize
    */
   public function testDenormalizeDateOnlyException(): void {
     $this->expectException(UnexpectedValueException::class);
-    $this->expectExceptionMessage('The specified date "2016/11/06" is not in an accepted format: "Y-m-d" (date-only).');
+    $this->expectExceptionMessageIs('The specified date "2016/11/06" is not in an accepted format: "Y-m-d" (date-only).');
 
     $normalized = '2016/11/06';
 
@@ -230,12 +235,10 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
 
   /**
    * Tests the denormalize function with bad data for the date+time case.
-   *
-   * @covers ::denormalize
    */
   public function testDenormalizeDateAndTimeException(): void {
     $this->expectException(UnexpectedValueException::class);
-    $this->expectExceptionMessage('The specified date "on a rainy day" is not in an accepted format: "Y-m-d\TH:i:sP" (RFC 3339), "Y-m-d\TH:i:sO" (ISO 8601).');
+    $this->expectExceptionMessageIs('The specified date "on a rainy day" is not in an accepted format: "Y-m-d\TH:i:sP" (RFC 3339), "Y-m-d\TH:i:sO" (ISO 8601).');
 
     $normalized = 'on a rainy day';
 
@@ -246,13 +249,70 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
 
   /**
    * Tests the denormalize function with incomplete serialization context.
-   *
-   * @covers ::denormalize
    */
   public function testDenormalizeNoTargetInstanceOrFieldDefinitionException(): void {
     $this->expectException(InvalidArgumentException::class);
-    $this->expectExceptionMessage('$context[\'target_instance\'] or $context[\'field_definition\'] must be set to denormalize with the DateTimeIso8601Normalizer');
+    $this->expectExceptionMessageIs('$context[\'target_instance\'] or $context[\'field_definition\'] must be set to denormalize with the DateTimeIso8601Normalizer');
     $this->normalizer->denormalize('', DateTimeIso8601::class, NULL, []);
+  }
+
+  /**
+   * Tests the JSON Schema for optional and required data.
+   */
+  #[DataProvider('providerTestJsonSchemaNullable')]
+  public function testJsonSchemaNullable(bool $required, array $expected): void {
+    $date = new DateTimeIso8601(DataDefinition::createFromDataType('datetime_iso8601')->setRequired($required));
+
+    $this->assertSame($expected, $this->normalizer->normalize($date, 'json_schema'));
+  }
+
+  /**
+   * Data provider for ::testJsonSchemaNullable().
+   */
+  public static function providerTestJsonSchemaNullable(): array {
+    $schema = ['type' => 'string', 'format' => 'date'];
+    return [
+      'optional' => [FALSE, ['oneOf' => [$schema, ['type' => 'null']]]],
+      'required' => [TRUE, $schema],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function jsonSchemaDataProvider(): array {
+    $case = function (UnitTestCase $test) {
+      assert(in_array(JsonSchemaTestTrait::class, class_uses($test)));
+      $field_item = $test->doProphesize(DateTimeItem::class);
+      $data = $test->doProphesize(DateTimeIso8601::class);
+      $data->getDataDefinition()
+        ->willReturn(DataDefinition::createFromDataType('datetime_iso8601')->setRequired(TRUE));
+
+      $field_storage_definition = $test->doProphesize(FieldStorageDefinitionInterface::class);
+      $field_storage_definition->getSetting('datetime_type')
+        ->willReturn(DateTimeItem::DATETIME_TYPE_DATE);
+      $field_definition = $test->doProphesize(FieldDefinitionInterface::class);
+      $field_definition->getFieldStorageDefinition()
+        ->willReturn($field_storage_definition);
+      $field_item->getFieldDefinition()
+        ->willReturn($field_definition);
+      $data->getParent()
+        ->willReturn($field_item);
+      $drupal_date_time = $test->doProphesize(DateTimeIso8601NormalizerTestDrupalDateTime::class);
+      $drupal_date_time->setTimezone(new \DateTimeZone('Australia/Sydney'))
+        ->willReturn($drupal_date_time->reveal());
+      $drupal_date_time->format('Y-m-d')
+        ->willReturn('1991-09-19');
+      $data->getDateTime()
+        ->willReturn($drupal_date_time->reveal());
+      return $data->reveal();
+    };
+    $date = new DateTimeIso8601(DataDefinition::createFromDataType('datetime_iso8601'));
+    $date->setValue(NULL);
+    return [
+      'ISO 8601 date-only' => [fn (UnitTestCase $test) => $case($test)],
+      'null' => [$date],
+    ];
   }
 
 }
@@ -262,12 +322,16 @@ class DateTimeIso8601NormalizerTest extends UnitTestCase {
  *
  * Note: Prophecy does not support magic methods. By subclassing and specifying
  * an explicit method, Prophecy works.
+ *
  * @see https://github.com/phpspec/prophecy/issues/338
  * @see https://github.com/phpspec/prophecy/issues/34
  * @see https://github.com/phpspec/prophecy/issues/80
  */
 class DateTimeIso8601NormalizerTestDrupalDateTime extends DrupalDateTime {
 
+  /**
+   * Sets the timezone.
+   */
   public function setTimezone(\DateTimeZone $timezone) {
     parent::setTimezone($timezone);
   }

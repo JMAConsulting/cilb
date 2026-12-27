@@ -7,13 +7,13 @@ use Drupal\Core\Database\Database;
 use Drupal\Core\Database\DatabaseAccessDeniedException;
 use Drupal\Core\Database\DatabaseNotFoundException;
 use Drupal\Core\Database\ExceptionHandler;
-use Drupal\Core\Database\Query\Condition;
 use Drupal\Core\Database\StatementInterface;
 use Drupal\Core\Database\StatementWrapperIterator;
 use Drupal\Core\Database\SupportsTemporaryTablesInterface;
 use Drupal\Core\Database\Transaction\TransactionManagerInterface;
+use Pdo\Pgsql;
 
-// cSpell:ignore ilike nextval
+// cSpell:ignore ilike nextval uncast
 
 /**
  * @addtogroup database
@@ -52,16 +52,25 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * A map of condition operators to PostgreSQL operators.
    *
    * In PostgreSQL, 'LIKE' is case-sensitive. ILIKE should be used for
-   * case-insensitive statements.
+   * case-insensitive statements. PostgreSQL doesn't automatically cast
+   * fields to the right type for these operators, so the fields are cast
+   * to text.
    *
    * @var string[][]
    */
   protected static $postgresqlConditionOperatorMap = [
-    'LIKE' => ['operator' => 'ILIKE'],
-    'LIKE BINARY' => ['operator' => 'LIKE'],
-    'NOT LIKE' => ['operator' => 'NOT ILIKE'],
-    'REGEXP' => ['operator' => '~*'],
-    'NOT REGEXP' => ['operator' => '!~*'],
+    'LIKE' => ['operator' => 'ILIKE', 'field_suffix' => '::text'],
+    'LIKE BINARY' => ['operator' => 'LIKE', 'field_suffix' => '::text'],
+    'NOT LIKE' => ['operator' => 'NOT ILIKE', 'field_suffix' => '::text'],
+    'REGEXP' => ['operator' => '~*', 'field_suffix' => '::text'],
+    'NOT REGEXP' => ['operator' => '!~*', 'field_suffix' => '::text'],
+    // Identity entries, so that conditions built with PostgreSQL operators
+    // directly also get the field cast. For example, Views' StringFilter
+    // maps 'LIKE' to 'ILIKE' itself before adding the condition.
+    'ILIKE' => ['operator' => 'ILIKE', 'field_suffix' => '::text'],
+    'NOT ILIKE' => ['operator' => 'NOT ILIKE', 'field_suffix' => '::text'],
+    '~*' => ['operator' => '~*', 'field_suffix' => '::text'],
+    '!~*' => ['operator' => '!~*', 'field_suffix' => '::text'],
   ];
 
   /**
@@ -81,11 +90,17 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * savepoints opened to to mimic MySql's InnoDB functionality, which provides
    * an inherent savepoint before any query in a transaction.
    *
+   * @var array<string,Transaction>
+   *
    * @see ::addSavepoint()
    * @see ::releaseSavepoint()
    * @see ::rollbackSavepoint()
    *
-   * @var array<string,Transaction>
+   * @deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use
+   *   TransactionManager to start a transaction then call ::commitOrRelease()
+   *   or ::rollback() on it.
+   *
+   * @see https://www.drupal.org/node/3524461
    */
   protected array $savepoints = [];
 
@@ -93,6 +108,7 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * Constructs a connection object.
    */
   public function __construct(\PDO $connection, array $connection_options) {
+    assert(\PHP_VERSION_ID >= 80400 ? $connection instanceof Pgsql : TRUE);
     // Sanitize the schema name here, so we do not have to do it in other
     // functions.
     if (isset($connection_options['schema']) && ($connection_options['schema'] !== 'public')) {
@@ -104,9 +120,6 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     $this->connectionOptions = $connection_options;
 
     parent::__construct($connection, $connection_options);
-
-    // Force PostgreSQL to use the UTF-8 character set by default.
-    $this->connection->exec("SET NAMES 'UTF8'");
 
     // Execute PostgreSQL init_commands.
     if (isset($connection_options['init_commands'])) {
@@ -137,7 +150,7 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
   /**
    * {@inheritdoc}
    */
-  public static function open(array &$connection_options = []) {
+  public static function open(#[\SensitiveParameter] array &$connection_options = []) {
     // Default to TCP connection on port 5432.
     if (empty($connection_options['port'])) {
       $connection_options['port'] = 5432;
@@ -151,14 +164,16 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     // http://bugs.php.net/bug.php?id=53217
     // so backslashes in the password need to be doubled up.
     // The bug was reported against pdo_pgsql 1.0.2, backslashes in passwords
-    // will break on this doubling up when the bug is fixed, so check the version
-    // elseif (phpversion('pdo_pgsql') < 'version_this_was_fixed_in') {
+    // will break on this doubling up when the bug is fixed, so check the
+    // version.
+    // "elseif (phpversion('pdo_pgsql') < 'version_this_was_fixed_in') {".
     else {
       $connection_options['password'] = str_replace('\\', '\\\\', $connection_options['password']);
     }
 
     $connection_options['database'] = (!empty($connection_options['database']) ? $connection_options['database'] : 'template1');
-    $dsn = 'pgsql:host=' . $connection_options['host'] . ' dbname=' . $connection_options['database'] . ' port=' . $connection_options['port'];
+    // Force PostgreSQL to use the UTF-8 character set by default.
+    $dsn = 'pgsql:host=' . $connection_options['host'] . ' dbname=' . $connection_options['database'] . ' port=' . $connection_options['port'] . ' client_encoding=UTF8';
 
     // Allow PDO options to be overridden.
     $connection_options += [
@@ -178,7 +193,12 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     ];
 
     try {
-      $pdo = new \PDO($dsn, $connection_options['username'], $connection_options['password'], $connection_options['pdo']);
+      if (\PHP_VERSION_ID >= 80400) {
+        $pgsql = new Pgsql($dsn, $connection_options['username'], $connection_options['password'], $connection_options['pdo']);
+      }
+      else {
+        $pgsql = new \PDO($dsn, $connection_options['username'], $connection_options['password'], $connection_options['pdo']);
+      }
     }
     catch (\PDOException $e) {
       if (static::getSQLState($e) == static::CONNECTION_FAILURE) {
@@ -192,7 +212,7 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
       throw $e;
     }
 
-    return $pdo;
+    return $pgsql;
   }
 
   /**
@@ -214,26 +234,26 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     // - Currently in a transaction.
     // - A 'mimic_implicit_commit' does not exist already.
     // - The query is not a savepoint query.
-    $wrap_with_savepoint = $this->inTransaction() &&
+    if (
+      $this->inTransaction() &&
       !$this->transactionManager()->has('mimic_implicit_commit') &&
       !(is_string($query) && (
         stripos($query, 'ROLLBACK TO SAVEPOINT ') === 0 ||
         stripos($query, 'RELEASE SAVEPOINT ') === 0 ||
         stripos($query, 'SAVEPOINT ') === 0
-      )
-    );
-    if ($wrap_with_savepoint) {
+      ))
+    ) {
       // Create a savepoint so we can rollback a failed query. This is so we can
       // mimic MySQL and SQLite transactions which don't fail if a single query
       // fails. This is important for tables that are created on demand. For
       // example, \Drupal\Core\Cache\DatabaseBackend.
-      $this->addSavepoint();
+      $savepoint = $this->startTransaction('mimic_implicit_commit');
       try {
         $return = parent::query($query, $args, $options);
-        $this->releaseSavepoint();
+        $savepoint->commitOrRelease();
       }
       catch (\Exception $e) {
-        $this->rollbackSavepoint();
+        $savepoint->rollback();
         throw $e;
       }
     }
@@ -248,14 +268,27 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * {@inheritdoc}
    */
   public function prepareStatement(string $query, array $options, bool $allow_row_count = FALSE): StatementInterface {
-    // mapConditionOperator converts some operations (LIKE, REGEXP, etc.) to
-    // PostgreSQL equivalents (ILIKE, ~*, etc.). However PostgreSQL doesn't
-    // automatically cast the fields to the right type for these operators,
-    // so we need to alter the query and add the type-cast.
-    $query = preg_replace('/ ([^ ]+) +(I*LIKE|NOT +I*LIKE|~\*|!~\*) /i', ' ${1}::text ${2} ', $query);
+    // PostgreSQL doesn't automatically cast fields to the right type for the
+    // (I)LIKE and regex operators. Query builder queries get a '::text'
+    // type-cast when their conditions are compiled (see
+    // static::$postgresqlConditionOperatorMap), but queries passed as raw SQL
+    // strings may still contain uncast fields, so add the type-cast here. The
+    // guard skips the rewrite for the many queries that use neither operator.
+    // The optional '::text' in the pattern makes the rewrite idempotent, so
+    // fields that are already cast are not cast again.
+    if (stripos($query, 'LIKE') !== FALSE || str_contains($query, '~*')) {
+      $rewritten = preg_replace('/ ([^ ]+?)(?:::text)? +(I*LIKE|NOT +I*LIKE|~\*|!~\*) /i', ' ${1}::text ${2} ', $query);
+      if ($rewritten !== $query) {
+        @trigger_error('Relying on the PostgreSQL database driver to add a ::text type-cast to fields used with LIKE and regular expression operators in SQL passed as a string is deprecated in drupal:11.5.0 and is removed from drupal:13.0.0. Add the ::text cast to the field explicitly or use the query builder. See https://www.drupal.org/node/3615418', E_USER_DEPRECATED);
+        $query = $rewritten;
+      }
+    }
     return parent::prepareStatement($query, $options, $allow_row_count);
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function queryRange($query, $from, $count, array $args = [], array $options = []) {
     return $this->query($query . ' LIMIT ' . (int) $count . ' OFFSET ' . (int) $from, $args, $options);
   }
@@ -264,15 +297,21 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * {@inheritdoc}
    */
   public function queryTemporary($query, array $args = [], array $options = []) {
-    $tablename = 'db_temporary_' . uniqid();
+    $tablename = 'db_temporary_' . bin2hex(random_bytes(12));
     $this->query('CREATE TEMPORARY TABLE {' . $tablename . '} AS ' . $query, $args, $options);
     return $tablename;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function driver() {
     return 'pgsql';
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function databaseType() {
     return 'pgsql';
   }
@@ -319,6 +358,9 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     }
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function mapConditionOperator($operator) {
     return static::$postgresqlConditionOperatorMap[$operator] ?? NULL;
   }
@@ -346,49 +388,6 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
   }
 
   /**
-   * Retrieve a the next id in a sequence.
-   *
-   * PostgreSQL has built in sequences. We'll use these instead of inserting
-   * and updating a sequences table.
-   */
-  public function nextId($existing = 0) {
-    @trigger_error('Drupal\Core\Database\Connection::nextId() is deprecated in drupal:10.2.0 and is removed from drupal:11.0.0. Modules should use instead the keyvalue storage for the last used id. See https://www.drupal.org/node/3349345', E_USER_DEPRECATED);
-    // Retrieve the name of the sequence. This information cannot be cached
-    // because the prefix may change, for example, like it does in tests.
-    $sequence_name = $this->makeSequenceName('sequences', 'value');
-
-    // When PostgreSQL gets a value too small then it will lock the table,
-    // retry the INSERT and if it's still too small then alter the sequence.
-    $id = $this->query("SELECT nextval('" . $sequence_name . "')")->fetchField();
-    if ($id > $existing) {
-      return $id;
-    }
-
-    // PostgreSQL advisory locks are simply locks to be used by an
-    // application such as Drupal. This will prevent other Drupal processes
-    // from altering the sequence while we are.
-    $this->query("SELECT pg_advisory_lock(" . self::POSTGRESQL_NEXTID_LOCK . ")");
-
-    // While waiting to obtain the lock, the sequence may have been altered
-    // so lets try again to obtain an adequate value.
-    $id = $this->query("SELECT nextval('" . $sequence_name . "')")->fetchField();
-    if ($id > $existing) {
-      $this->query("SELECT pg_advisory_unlock(" . self::POSTGRESQL_NEXTID_LOCK . ")");
-      return $id;
-    }
-
-    // Reset the sequence to a higher value than the existing id.
-    $this->query("ALTER SEQUENCE " . $sequence_name . " RESTART WITH " . ($existing + 1));
-
-    // Retrieve the next id. We know this will be as high as we want it.
-    $id = $this->query("SELECT nextval('" . $sequence_name . "')")->fetchField();
-
-    $this->query("SELECT pg_advisory_unlock(" . self::POSTGRESQL_NEXTID_LOCK . ")");
-
-    return $id;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public function getFullQualifiedTableName($table) {
@@ -406,11 +405,18 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    * The main use for this method is to mimic InnoDB functionality, which
    * provides an inherent savepoint before any query in a transaction.
    *
-   * @param $savepoint_name
+   * @param string $savepoint_name
    *   A string representing the savepoint name. By default,
    *   "mimic_implicit_commit" is used.
+   *
+   * @deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use
+   *   TransactionManager to start a transaction then call ::commitOrRelease()
+   *   or ::rollback() on it.
+   *
+   * @see https://www.drupal.org/node/3524461
    */
   public function addSavepoint($savepoint_name = 'mimic_implicit_commit') {
+    @trigger_error(__METHOD__ . '() is deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use TransactionManager to start a transaction then call ::commitOrRelease() or ::rollback() on it. See https://www.drupal.org/node/3524461', E_USER_DEPRECATED);
     if ($this->inTransaction()) {
       $this->savepoints[$savepoint_name] = $this->startTransaction($savepoint_name);
     }
@@ -419,11 +425,18 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
   /**
    * Release a savepoint by name.
    *
-   * @param $savepoint_name
+   * @param string $savepoint_name
    *   A string representing the savepoint name. By default,
    *   "mimic_implicit_commit" is used.
+   *
+   * @deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use
+   *   TransactionManager to start a transaction then call ::commitOrRelease()
+   *   or ::rollback() on it.
+   *
+   * @see https://www.drupal.org/node/3524461
    */
   public function releaseSavepoint($savepoint_name = 'mimic_implicit_commit') {
+    @trigger_error(__METHOD__ . '() is deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use TransactionManager to start a transaction then call ::commitOrRelease() or ::rollback() on it. See https://www.drupal.org/node/3524461', E_USER_DEPRECATED);
     if ($this->inTransaction() && $this->transactionManager()->has($savepoint_name)) {
       unset($this->savepoints[$savepoint_name]);
     }
@@ -432,11 +445,18 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
   /**
    * Rollback a savepoint by name if it exists.
    *
-   * @param $savepoint_name
+   * @param string $savepoint_name
    *   A string representing the savepoint name. By default,
    *   "mimic_implicit_commit" is used.
+   *
+   * @deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use
+   *   TransactionManager to start a transaction then call ::commitOrRelease()
+   *   or ::rollback() on it.
+   *
+   * @see https://www.drupal.org/node/3524461
    */
   public function rollbackSavepoint($savepoint_name = 'mimic_implicit_commit') {
+    @trigger_error(__METHOD__ . '() is deprecated in drupal:11.4.0 and is removed from drupal:13.0.0. Use TransactionManager to start a transaction then call ::commitOrRelease() or ::rollback() on it. See https://www.drupal.org/node/3524461', E_USER_DEPRECATED);
     if ($this->inTransaction() && $this->transactionManager()->has($savepoint_name)) {
       $this->savepoints[$savepoint_name]->rollBack();
       unset($this->savepoints[$savepoint_name]);
@@ -450,9 +470,16 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
     try {
       return (bool) $this->query('SELECT JSON_TYPEOF(\'1\')');
     }
-    catch (\Exception $e) {
+    catch (\Exception) {
       return FALSE;
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsVirtualGeneratedColumns(): bool {
+    return version_compare($this->version(), '18', '>=');
   }
 
   /**
@@ -474,13 +501,6 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
    */
   public function insert($table, array $options = []) {
     return new Insert($this, $table, $options);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function merge($table, array $options = []) {
-    return new Merge($this, $table, $options);
   }
 
   /**
@@ -524,22 +544,8 @@ class Connection extends DatabaseConnection implements SupportsTemporaryTablesIn
   /**
    * {@inheritdoc}
    */
-  public function condition($conjunction) {
-    return new Condition($conjunction);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function driverTransactionManager(): TransactionManagerInterface {
     return new TransactionManager($this);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function startTransaction($name = '') {
-    return $this->transactionManager()->push($name);
   }
 
 }

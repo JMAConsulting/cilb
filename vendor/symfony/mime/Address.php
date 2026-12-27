@@ -111,6 +111,11 @@ final class Address
             return new self($address);
         }
 
+        // a quoted display name, as written by toString(), is unquoted and its \" and \\ escapes are removed
+        if (preg_match('~^\s*+"(?<displayName>(?:[^"\\\\]++|\\\\.)*+)"\s*+<(?<addrSpec>.*)>~', $address, $matches)) {
+            return new self($matches['addrSpec'], preg_replace('/\\\\(["\\\\])/', '$1', $matches['displayName']));
+        }
+
         if (!preg_match(self::FROM_STRING_PATTERN, $address, $matches)) {
             throw new InvalidArgumentException(\sprintf('Could not parse "%s" to a "%s" instance.', $address, self::class));
         }
@@ -136,6 +141,26 @@ final class Address
         }
 
         return $addrs;
+    }
+
+    /**
+     * Returns true if this address' localpart contains at least one
+     * non-ASCII character, and false if it is only ASCII (or empty).
+     *
+     * This is a helper for Envelope, which has to decide whether to
+     * the SMTPUTF8 extensions (RFC 6530 and following) for any given
+     * message.
+     *
+     * The SMTPUTF8 extension is strictly required if any address
+     * contains a non-ASCII character in its localpart. If non-ASCII
+     * is only used in domains (e.g. horst@freiherr-von-mühlhausen.de)
+     * then it is possible to send the message using IDN encoding
+     * instead of SMTPUTF8. The most common software will display the
+     * message as intended.
+     */
+    public function hasUnicodeLocalpart(): bool
+    {
+        return (bool) preg_match('/[\x80-\xFF].*@/', $this->address);
     }
 
     private static function isValidAddrSpec(string $address): bool

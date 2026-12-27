@@ -71,7 +71,7 @@ abstract class Query implements PlaceholderInterface {
    *   Array of query options.
    */
   public function __construct(Connection $connection, $options) {
-    $this->uniqueIdentifier = uniqid('', TRUE);
+    $this->uniqueIdentifier = bin2hex(random_bytes(12));
 
     $this->connection = $connection;
     $this->connectionKey = $this->connection->getKey();
@@ -82,8 +82,14 @@ abstract class Query implements PlaceholderInterface {
 
   /**
    * Implements the magic __sleep function to disconnect from the database.
+   *
+   * @deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. There is
+   *   no replacement.
+   *
+   * @see https://www.drupal.org/node/3625908
    */
-  public function __sleep() {
+  public function __sleep(): array {
+    @trigger_error('Serializing ' . __CLASS__ . ' objects is deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. There is no replacement. See https://www.drupal.org/node/3625908', E_USER_DEPRECATED);
     $keys = get_object_vars($this);
     unset($keys['connection']);
     return array_keys($keys);
@@ -91,8 +97,14 @@ abstract class Query implements PlaceholderInterface {
 
   /**
    * Implements the magic __wakeup function to reconnect to the database.
+   *
+   * @deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. There is
+   *   no replacement.
+   *
+   * @see https://www.drupal.org/node/3625908
    */
-  public function __wakeup() {
+  public function __wakeup(): void {
+    @trigger_error('Unserializing ' . __CLASS__ . ' objects is deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. There is no replacement. See https://www.drupal.org/node/3625908', E_USER_DEPRECATED);
     $this->connection = Database::getConnection($this->connectionTarget, $this->connectionKey);
   }
 
@@ -100,16 +112,8 @@ abstract class Query implements PlaceholderInterface {
    * Implements the magic __clone function.
    */
   public function __clone() {
-    $this->uniqueIdentifier = uniqid('', TRUE);
+    $this->uniqueIdentifier = bin2hex(random_bytes(12));
   }
-
-  /**
-   * Runs the query against the database.
-   *
-   * @return \Drupal\Core\Database\StatementInterface|null
-   *   A prepared statement, or NULL if the query is not valid.
-   */
-  abstract protected function execute();
 
   /**
    * Implements PHP magic __toString method to convert the query to a string.
@@ -119,6 +123,10 @@ abstract class Query implements PlaceholderInterface {
    *
    * @return string
    *   A prepared statement query string for this object.
+   *
+   * @throws \BadMethodCallException
+   *   Thrown when the operation is a Merge or the operation is not implemented,
+   *   as in test.
    */
   abstract public function __toString();
 
@@ -150,7 +158,7 @@ abstract class Query implements PlaceholderInterface {
    * The comment string will be sanitized to remove * / and other characters
    * that may terminate the string early so as to avoid SQL injection attacks.
    *
-   * @param $comment
+   * @param string $comment
    *   The comment string to be inserted into the query.
    *
    * @return $this

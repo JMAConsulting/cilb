@@ -13,15 +13,17 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests update functionality unrelated to the database.
- *
- * @coversDefaultClass \Drupal\update\UpdateFetcher
- *
- * @group update
  */
+#[CoversClass(UpdateFetcher::class)]
+#[Group('update')]
 class UpdateFetcherTest extends UnitTestCase {
 
   /**
@@ -92,16 +94,15 @@ class UpdateFetcherTest extends UnitTestCase {
    *
    * @param array $project
    *   A keyed array of project information matching results from
-   *   \Drupal\update\UpdateManager::getProjects().
+   *   \Drupal\update\UpdateManagerInterface::getProjects().
    * @param string $site_key
    *   A string to mimic an anonymous site key hash.
    * @param string $expected
    *   The expected URL returned from UpdateFetcher::buildFetchUrl()
    *
-   * @dataProvider providerTestUpdateBuildFetchUrl
-   *
    * @see \Drupal\update\UpdateFetcher::buildFetchUrl()
    */
+  #[DataProvider('providerTestUpdateBuildFetchUrl')]
   public function testUpdateBuildFetchUrl(array $project, $site_key, $expected): void {
     $url = $this->updateFetcher->buildFetchUrl($project, $site_key);
     $this->assertEquals($url, $expected);
@@ -160,10 +161,10 @@ class UpdateFetcherTest extends UnitTestCase {
   /**
    * Mocks the HTTP client.
    *
-   * @param \GuzzleHttp\Psr7\Response ...
+   * @param \GuzzleHttp\Psr7\Response ...$responses
    *   Variable number of Response objects that the mocked client should return.
    */
-  protected function mockClient(Response ...$responses) {
+  protected function mockClient(Response ...$responses): void {
     // Create a mock and queue responses.
     $mock_handler = new MockHandler($responses);
     $handler_stack = HandlerStack::create($mock_handler);
@@ -173,8 +174,10 @@ class UpdateFetcherTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::doRequest
-   * @covers ::fetchProjectData
+   * Tests update fetcher no fallback.
+   *
+   * @legacy-covers ::doRequest
+   * @legacy-covers ::fetchProjectData
    */
   public function testUpdateFetcherNoFallback(): void {
     // First, try without the HTTP fallback setting, and HTTPS mocked to fail.
@@ -197,14 +200,20 @@ class UpdateFetcherTest extends UnitTestCase {
     $this->assertEmpty($data);
 
     $this->assertTrue($this->logger->hasErrorThatPasses(function (array $record) {
-      return $record['context']['@message'] === "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response:\nHTTPS failed\n";
+      return in_array($record['context']['@message'], [
+        "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response:\nHTTPS failed\n",
+        "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response: HTTPS failed",
+      ], TRUE);
     }));
   }
 
   /**
-   * @covers ::doRequest
-   * @covers ::fetchProjectData
+   * Tests update fetcher http fallback.
+   *
+   * @legacy-covers ::doRequest
+   * @legacy-covers ::fetchProjectData
    */
+  #[IgnoreDeprecations]
   public function testUpdateFetcherHttpFallback(): void {
     $settings = new Settings(['update_fetch_with_http_fallback' => TRUE]);
     $this->mockClient(
@@ -233,7 +242,10 @@ class UpdateFetcherTest extends UnitTestCase {
     // should return in this case.
     $this->assertEquals('HTTP worked', $data);
     $this->assertTrue($this->logger->hasErrorThatPasses(function (array $record) {
-      return $record['context']['@message'] === "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response:\nHTTPS failed\n";
+      return in_array($record['context']['@message'], [
+        "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response:\nHTTPS failed\n",
+        "Server error: `GET https://www.example.com/update_test/current` resulted in a `500 Internal Server Error` response: HTTPS failed",
+      ], TRUE);
     }));
   }
 

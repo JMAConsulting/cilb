@@ -56,8 +56,8 @@ class RouteCompiler implements RouteCompilerInterface
     private const RESERVED_ATTRIBUTES = ['_controller', '_firewall_context'];
 
     /**
-     * @throws \InvalidArgumentException if a path variable is named _fragment, or if a host or path variable is named _controller
-     *                                   or _firewall_context, or like the default that holds the target of a redirection
+     * @throws \InvalidArgumentException if a path variable is named _fragment, or if a host or path variable is named or mapped to _controller or _firewall_context,
+     *                                   or if a host or path variable is named like the default that holds the target of a redirection
      * @throws \LogicException           if a variable is referenced more than once
      * @throws \DomainException          if a variable name starts with a digit or if it is too long to be successfully used as
      *                                   a PCRE subpattern
@@ -80,6 +80,9 @@ class RouteCompiler implements RouteCompilerInterface
                 // "_controller" and "_firewall_context" select the controller and the firewall of the route; as host parameters they would let the Host header choose them
                 if (\in_array($hostParam, self::RESERVED_ATTRIBUTES, true)) {
                     throw new \InvalidArgumentException(\sprintf('Route host "%s" cannot contain "%s" as a host parameter.', $host, $hostParam));
+                }
+                if (null !== $attribute = self::getMappedReservedAttribute($route, $hostParam)) {
+                    throw new \InvalidArgumentException(\sprintf('Route host "%s" cannot map the "%s" host parameter to "%s".', $host, $hostParam, $attribute));
                 }
                 // a matched parameter replaces the default of the same name; as a host parameter it would let the Host header choose where the route redirects to
                 if ($redirectTarget === $hostParam) {
@@ -112,6 +115,9 @@ class RouteCompiler implements RouteCompilerInterface
             if ('_fragment' === $pathParam || \in_array($pathParam, self::RESERVED_ATTRIBUTES, true)) {
                 throw new \InvalidArgumentException(\sprintf('Route pattern "%s" cannot contain "%s" as a path parameter.', $route->getPath(), $pathParam));
             }
+            if (null !== $attribute = self::getMappedReservedAttribute($route, $pathParam)) {
+                throw new \InvalidArgumentException(\sprintf('Route pattern "%s" cannot map the "%s" path parameter to "%s".', $route->getPath(), $pathParam, $attribute));
+            }
             // a matched parameter replaces the default of the same name; as a path parameter it would let the URL choose where the route redirects to
             if ($redirectTarget === $pathParam) {
                 throw new \InvalidArgumentException(\sprintf('Route pattern "%s" cannot contain "%s" as a path parameter: it would override the target of the redirection.', $route->getPath(), $pathParam));
@@ -133,6 +139,20 @@ class RouteCompiler implements RouteCompilerInterface
             $hostVariables,
             array_unique($variables)
         );
+    }
+
+    private static function getMappedReservedAttribute(Route $route, string $parameter): ?string
+    {
+        foreach ([$route->getDefault('_route_mapping'), $route->getOption('mapping')] as $mapping) {
+            $attribute = $mapping[$parameter] ?? null;
+            $attribute = \is_array($attribute) ? $attribute[0] ?? null : $attribute;
+
+            if (\in_array($attribute, self::RESERVED_ATTRIBUTES, true)) {
+                return $attribute;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -217,7 +237,7 @@ class RouteCompiler implements RouteCompilerInterface
 
             $regexp = $route->getRequirement($varName);
             if (null === $regexp) {
-                $followingPattern = (string) substr($pattern, $pos);
+                $followingPattern = substr($pattern, $pos);
                 // Find the next static character after the variable that functions as a separator. By default, this separator and '/'
                 // are disallowed for the variable. This default requirement makes sure that optional variables can be matched at all
                 // and that the generating-matching-combination of URLs unambiguous, i.e. the params used for generating the URL are
@@ -356,6 +376,7 @@ class RouteCompiler implements RouteCompilerInterface
             // Text tokens
             return preg_quote($token[1]);
         }
+
         // Variable tokens
         if (0 === $index && 0 === $firstOptional) {
             // When all the tokens are optional variables, the first separator is required and the
@@ -364,6 +385,7 @@ class RouteCompiler implements RouteCompilerInterface
                 ? \sprintf('%s(?P<%s>%s)?', preg_quote($token[1]), $token[3], $token[2])
                 : \sprintf('%s(?:(?P<%s>%s)', preg_quote($token[1]), $token[3], $token[2]);
         }
+
         $regexp = \sprintf('%s(?P<%s>%s)', preg_quote($token[1]), $token[3], $token[2]);
         if ($index >= $firstOptional) {
             // Enclose each optional token in a subpattern to make it optional.

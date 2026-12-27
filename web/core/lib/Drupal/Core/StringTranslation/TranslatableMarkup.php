@@ -3,7 +3,6 @@
 namespace Drupal\Core\StringTranslation;
 
 use Drupal\Component\Render\FormattableMarkup;
-use Drupal\Component\Utility\ToStringTrait;
 
 /**
  * Provides translatable markup class.
@@ -19,8 +18,6 @@ use Drupal\Component\Utility\ToStringTrait;
  * @see \Drupal\Core\Annotation\Translation
  */
 class TranslatableMarkup extends FormattableMarkup {
-
-  use ToStringTrait;
 
   /**
    * The translated markup without placeholder replacements.
@@ -187,7 +184,7 @@ class TranslatableMarkup extends FormattableMarkup {
    */
   public function render() {
     if (!isset($this->translatedMarkup)) {
-      $this->translatedMarkup = $this->getStringTranslation()->translateString($this);
+      $this->translatedMarkup = $this->translateString();
     }
 
     // Handle any replacements.
@@ -198,9 +195,19 @@ class TranslatableMarkup extends FormattableMarkup {
   }
 
   /**
+   * Translates the string.
+   *
+   * @return string
+   *   The translated string.
+   */
+  protected function translateString(): string {
+    return $this->getStringTranslation()->translateString($this);
+  }
+
+  /**
    * Magic __sleep() method to avoid serializing the string translator.
    */
-  public function __sleep() {
+  public function __sleep(): array {
     return ['string', 'arguments', 'options'];
   }
 
@@ -224,9 +231,18 @@ class TranslatableMarkup extends FormattableMarkup {
    * @return int
    *   The length of the string.
    */
-  #[\ReturnTypeWillChange]
-  public function count() {
+  public function count(): int {
     return mb_strlen($this->render());
+  }
+
+  /**
+   * Returns the string representation of this object.
+   *
+   * @return string
+   *   The string representation.
+   */
+  public function __toString(): string {
+    return (string) $this->render();
   }
 
 }

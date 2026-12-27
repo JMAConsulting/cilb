@@ -1,7 +1,7 @@
 name: 'Webform Authorize.Net'
 type: module
 description: 'Provides a handler and integration to make payments using Authorize.Net. Utilizes Accept Hosted, a mobile-optimized payment form hosted by Authorize.net.'
-core_version_requirement: ^9.4 || ^10
+core_version_requirement: ^10.1 || ^11
 package: 'Webform'
 dependencies:
   - webform:webform

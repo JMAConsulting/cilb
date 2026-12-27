@@ -7,12 +7,14 @@ namespace Drupal\Tests\views_ui\Functional;
 use Drupal\Core\Database\Database;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\views\Entity\View;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests some general functionality of editing views, like deleting a view.
- *
- * @group views_ui
  */
+#[Group('views_ui')]
+#[RunTestsInSeparateProcesses]
 class ViewEditTest extends UITestBase {
 
   /**
@@ -33,6 +35,11 @@ class ViewEditTest extends UITestBase {
   public function testDeleteLink(): void {
     $this->drupalGet('admin/structure/views/view/test_view');
     $this->assertSession()->linkExists('Delete view', 0, 'Ensure that the view delete link appears');
+    // The delete confirmation opens in a dialog, so that cancelling keeps the
+    // user on the view.
+    $link = $this->assertSession()->elementExists('named', ['link', 'Delete view']);
+    $this->assertStringContainsString('use-ajax', (string) $link->getAttribute('class'));
+    $this->assertSame('modal', $link->getAttribute('data-dialog-type'));
 
     $view = $this->container->get('entity_type.manager')->getStorage('view')->load('test_view');
     $this->assertInstanceOf(View::class, $view);
@@ -85,7 +92,7 @@ class ViewEditTest extends UITestBase {
     $machine_name_edit_url = 'admin/structure/views/nojs/display/test_view/test_1/display_id';
     $error_text = 'Display machine name must contain only lowercase letters, numbers, or underscores.';
 
-    // Test that potential invalid display ID requests are detected
+    // Test that potential invalid display ID requests are detected.
     $this->drupalGet('admin/structure/views/ajax/handler/test_view/fake_display_name/filter/title');
     $arguments = [
       '@display_id' => 'fake_display_name',
@@ -270,6 +277,18 @@ class ViewEditTest extends UITestBase {
     $edit = [];
     $this->drupalGet('admin/structure/views/nojs/handler/test_groupwise_term_ui/default/relationship/tid_representative');
     $this->submitForm($edit, 'Apply');
+  }
+
+  /**
+   * Tests the edit form HTML.
+   */
+  public function testEditForm(): void {
+    $this->drupalGet('admin/structure/views/view/test_view');
+
+    // Assert that the third column is a DIV.
+    $this->assertSession()->elementExists('xpath', '//div[contains(@class, "views-display-column first")]');
+    $this->assertSession()->elementExists('xpath', '//div[contains(@class, "views-display-column second")]');
+    $this->assertSession()->elementExists('xpath', '//div[contains(@class, "views-display-column third")]');
   }
 
 }

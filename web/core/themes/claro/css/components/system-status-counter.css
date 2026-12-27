@@ -20,61 +20,62 @@
   inline-size: 100%;
   white-space: nowrap;
 }
+
 .system-status-counter__status-icon {
   display: inline-block;
   block-size: 4.0625rem;
   inline-size: 3.75rem;
   vertical-align: middle;
-}
-.system-status-counter__status-icon::before {
-  display: block;
-  block-size: 100%;
-  inline-size: 100%;
-  content: "";
-  background-repeat: no-repeat;
-  background-position: right center;
-  background-size: 2.5rem;
-}
-@media (forced-colors: active) {
-  .system-status-counter__status-icon::before {
-    background-color: canvastext;
-    background-image: none;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: right center;
-    mask-position: right center;
-    -webkit-mask-size: 2.5rem;
-    mask-size: 2.5rem;
+
+  &::before {
+    display: block;
+    block-size: 100%;
+    inline-size: 100%;
+    content: "";
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: 2.5rem;
+
+    [dir="rtl"] & {
+      background-position: left center;
+    }
+
+    @media (forced-colors: active) {
+      background-color: canvastext;
+      background-image: none;
+      mask-repeat: no-repeat;
+      mask-position: right center;
+      mask-size: 2.5rem;
+    }
   }
 }
-[dir="rtl"] .system-status-counter__status-icon::before {
-  background-position: left center;
-}
+
 .system-status-counter__status-icon--error::before {
   background-image: var(--system-status-counter-status-icon-error);
 }
+
 .system-status-counter__status-icon--warning::before {
   background-image: var(--system-status-counter-status-icon-warning);
 }
+
 .system-status-counter__status-icon--checked::before {
   background-image: var(--system-status-counter-status-icon-checked);
 }
+
 @media (forced-colors: active) {
   .system-status-counter__status-icon--error::before {
-    -webkit-mask-image: var(--system-status-counter-status-icon-error);
     mask-image: var(--system-status-counter-status-icon-error);
   }
 
   .system-status-counter__status-icon--warning::before {
-    -webkit-mask-image: var(--system-status-counter-status-icon-warning);
     mask-image: var(--system-status-counter-status-icon-warning);
   }
 
   .system-status-counter__status-icon--checked::before {
-    -webkit-mask-image: var(--system-status-counter-status-icon-checked);
     mask-image: var(--system-status-counter-status-icon-checked);
   }
 }
+
 .system-status-counter__status-title {
   display: inline-block;
   padding: 0 1.125rem;
@@ -83,10 +84,12 @@
   font-weight: bold;
   line-height: 1em;
 }
+
 .system-status-counter__title-count {
   display: block;
   margin-block-end: 0.5rem;
 }
+
 .system-status-counter__details {
   display: block;
   text-transform: none;
@@ -94,6 +97,7 @@
   font-weight: normal;
   line-height: 1.5;
 }
+
 @media screen and (min-width: 61rem) {
   .system-status-report-counters__item {
     padding-block: var(--space-s);

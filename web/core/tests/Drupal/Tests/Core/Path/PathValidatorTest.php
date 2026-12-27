@@ -6,17 +6,24 @@ namespace Drupal\Tests\Core\Path;
 
 use Drupal\Core\ParamConverter\ParamNotConvertedException;
 use Drupal\Core\Path\PathValidator;
-use Drupal\Tests\UnitTestCase;
+use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
+use Drupal\Core\Routing\AccessAwareRouterInterface;
+use Drupal\Core\Routing\RequestContext;
 use Drupal\Core\Routing\RouteObjectInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 
 /**
- * @coversDefaultClass \Drupal\Core\Path\PathValidator
- * @group Routing
+ * Tests Drupal\Core\Path\PathValidator.
  */
+#[CoversClass(PathValidator::class)]
+#[Group('Routing')]
 class PathValidatorTest extends UnitTestCase {
 
   /**
@@ -28,6 +35,7 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * The mocked access unaware router.
+   *
    * @var \Symfony\Component\Routing\Matcher\UrlMatcherInterface|\PHPUnit\Framework\MockObject\MockObject
    */
   protected $accessUnawareRouter;
@@ -68,8 +76,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method for the frontpage.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithFrontpage(): void {
     $this->accessAwareRouter->expects($this->never())
@@ -80,8 +86,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method for <none> (used for jump links).
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithNone(): void {
     $this->accessAwareRouter->expects($this->never())
@@ -92,8 +96,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method for an external URL.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithExternalUrl(): void {
     $this->accessAwareRouter->expects($this->never())
@@ -104,8 +106,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method with an invalid external URL.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithInvalidExternalUrl(): void {
     $this->accessAwareRouter->expects($this->never())
@@ -117,8 +117,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the isValid() method with a 'link to any page' permission.
    *
-   * @covers ::isValid
-   * @covers ::getPathAttributes
+   * @legacy-covers ::isValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testIsValidWithLinkToAnyPageAccount(): void {
     $this->account->expects($this->once())
@@ -130,7 +130,10 @@ class PathValidatorTest extends UnitTestCase {
     $this->accessUnawareRouter->expects($this->once())
       ->method('match')
       ->with('/test-path')
-      ->willReturn([RouteObjectInterface::ROUTE_NAME => 'test_route', '_raw_variables' => new InputBag(['key' => 'value'])]);
+      ->willReturn([
+        RouteObjectInterface::ROUTE_NAME => 'test_route',
+        '_raw_variables' => new InputBag(['key' => 'value']),
+      ]);
     $this->pathProcessor->expects($this->once())
       ->method('processInbound')
       ->willReturnArgument(0);
@@ -140,8 +143,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method without the 'link to any page' permission.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithoutLinkToAnyPageAccount(): void {
     $this->account->expects($this->once())
@@ -153,7 +154,10 @@ class PathValidatorTest extends UnitTestCase {
     $this->accessAwareRouter->expects($this->once())
       ->method('match')
       ->with('/test-path')
-      ->willReturn([RouteObjectInterface::ROUTE_NAME => 'test_route', '_raw_variables' => new InputBag(['key' => 'value'])]);
+      ->willReturn([
+        RouteObjectInterface::ROUTE_NAME => 'test_route',
+        '_raw_variables' => new InputBag(['key' => 'value']),
+      ]);
     $this->pathProcessor->expects($this->once())
       ->method('processInbound')
       ->willReturnArgument(0);
@@ -163,8 +167,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method with a path alias.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithPathAlias(): void {
     $this->account->expects($this->once())
@@ -176,7 +178,10 @@ class PathValidatorTest extends UnitTestCase {
     $this->accessAwareRouter->expects($this->once())
       ->method('match')
       ->with('/test-path')
-      ->willReturn([RouteObjectInterface::ROUTE_NAME => 'test_route', '_raw_variables' => new InputBag(['key' => 'value'])]);
+      ->willReturn([
+        RouteObjectInterface::ROUTE_NAME => 'test_route',
+        '_raw_variables' => new InputBag(['key' => 'value']),
+      ]);
     $this->pathProcessor->expects($this->once())
       ->method('processInbound')
       ->with('/path-alias', $this->anything())
@@ -188,8 +193,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the isValid() method with a user without access to the path.
    *
-   * @covers ::isValid
-   * @covers ::getPathAttributes
+   * @legacy-covers ::isValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testIsValidWithAccessDenied(): void {
     $this->account->expects($this->once())
@@ -210,8 +215,10 @@ class PathValidatorTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::isValid
-   * @covers ::getPathAttributes
+   * Tests is valid with resource not found.
+   *
+   * @legacy-covers ::isValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testIsValidWithResourceNotFound(): void {
     $this->account->expects($this->once())
@@ -232,8 +239,10 @@ class PathValidatorTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::isValid
-   * @covers ::getPathAttributes
+   * Tests is valid with param not converted.
+   *
+   * @legacy-covers ::isValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testIsValidWithParamNotConverted(): void {
     $this->account->expects($this->once())
@@ -254,8 +263,10 @@ class PathValidatorTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::isValid
-   * @covers ::getPathAttributes
+   * Tests is valid with method not allowed.
+   *
+   * @legacy-covers ::isValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testIsValidWithMethodNotAllowed(): void {
     $this->account->expects($this->once())
@@ -276,9 +287,53 @@ class PathValidatorTest extends UnitTestCase {
   }
 
   /**
-   * Tests the isValid() method with a not working param converting.
+   * Tests that an uncaught exception does not prevent context restoration.
    *
-   * @covers ::isValid
+   * @see ::getPathAttributes
+   */
+  public function testRouterContextRestoredOnUnhandledException(): void {
+    $router = $this->createMock(AccessAwareRouterInterface::class);
+    $account = $this->createMock(AccountInterface::class);
+    $path_processor = $this->createMock(InboundPathProcessorInterface::class);
+    $path_validator = new PathValidator($router, $this->accessUnawareRouter, $account, $path_processor);
+
+    $initial_context = new RequestContext();
+    $account->expects($this->once())
+      ->method('hasPermission')
+      ->with('link to any page')
+      ->willReturn(FALSE);
+    $router->expects($this->once())
+      ->method('getContext')
+      ->willReturn($initial_context);
+    // The first call sets the temporary context and the second call, made
+    // after the exception, must restore the initial context.
+    $set_context_calls = 0;
+    $router->expects($this->exactly(2))
+      ->method('setContext')
+      ->willReturnCallback(function (RequestContext $context) use ($initial_context, &$set_context_calls): void {
+        $set_context_calls++;
+        if ($set_context_calls === 2) {
+          $this->assertSame($initial_context, $context);
+        }
+        else {
+          $this->assertNotSame($initial_context, $context);
+        }
+      });
+    $router->expects($this->once())
+      ->method('match')
+      ->with('/test-path')
+      ->willThrowException(new \RuntimeException('Unhandled'));
+    $path_processor->expects($this->once())
+      ->method('processInbound')
+      ->willReturnArgument(0);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unhandled');
+    $path_validator->isValid('test-path');
+  }
+
+  /**
+   * Tests the isValid() method with a not working param converting.
    */
   public function testIsValidWithFailingParameterConverting(): void {
     $this->account->expects($this->once())
@@ -300,8 +355,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the isValid() method with a non-existent path.
-   *
-   * @covers ::isValid
    */
   public function testIsValidWithNotExistingPath(): void {
     $this->account->expects($this->once())
@@ -324,8 +377,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValid() method when there is access.
    *
-   * @covers ::getUrlIfValid
-   * @covers ::getPathAttributes
+   * @legacy-covers ::getUrlIfValid
+   * @legacy-covers ::getPathAttributes
    */
   public function testGetUrlIfValidWithAccess(): void {
     $this->account->expects($this->exactly(2))
@@ -336,7 +389,10 @@ class PathValidatorTest extends UnitTestCase {
     $this->accessAwareRouter->expects($this->exactly(2))
       ->method('match')
       ->with('/test-path')
-      ->willReturn([RouteObjectInterface::ROUTE_NAME => 'test_route', '_raw_variables' => new InputBag(['key' => 'value'])]);
+      ->willReturn([
+        RouteObjectInterface::ROUTE_NAME => 'test_route',
+        '_raw_variables' => new InputBag(['key' => 'value']),
+      ]);
     $this->pathProcessor->expects($this->exactly(2))
       ->method('processInbound')
       ->willReturnArgument(0);
@@ -357,8 +413,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the getUrlIfValid() method with a query in the path.
-   *
-   * @covers ::getUrlIfValid
    */
   public function testGetUrlIfValidWithQuery(): void {
     $this->account->expects($this->once())
@@ -383,8 +437,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the getUrlIfValid() method where there is no access.
-   *
-   * @covers ::getUrlIfValid
    */
   public function testGetUrlIfValidWithoutAccess(): void {
     $this->account->expects($this->once())
@@ -407,8 +459,6 @@ class PathValidatorTest extends UnitTestCase {
 
   /**
    * Tests the getUrlIfValid() method with a front page + query + fragments.
-   *
-   * @covers ::getUrlIfValid
    */
   public function testGetUrlIfValidWithFrontPageAndQueryAndFragments(): void {
     $url = $this->pathValidator->getUrlIfValid('<front>?hei=sen#berg');
@@ -420,8 +470,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValidWithoutAccessCheck() method.
    *
-   * @covers ::getUrlIfValidWithoutAccessCheck
-   * @covers ::getPathAttributes
+   * @legacy-covers ::getUrlIfValidWithoutAccessCheck
+   * @legacy-covers ::getPathAttributes
    */
   public function testGetUrlIfValidWithoutAccessCheck(): void {
     $this->account->expects($this->never())
@@ -432,7 +482,10 @@ class PathValidatorTest extends UnitTestCase {
     $this->accessUnawareRouter->expects($this->once())
       ->method('match')
       ->with('/test-path')
-      ->willReturn([RouteObjectInterface::ROUTE_NAME => 'test_route', '_raw_variables' => new InputBag(['key' => 'value'])]);
+      ->willReturn([
+        RouteObjectInterface::ROUTE_NAME => 'test_route',
+        '_raw_variables' => new InputBag(['key' => 'value']),
+      ]);
     $this->pathProcessor->expects($this->once())
       ->method('processInbound')
       ->willReturnArgument(0);
@@ -447,8 +500,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValidWithoutAccessCheck() method with an invalid path.
    *
-   * @covers ::getUrlIfValidWithoutAccessCheck
-   * @covers ::getUrl
+   * @legacy-covers ::getUrlIfValidWithoutAccessCheck
+   * @legacy-covers ::getUrl
    */
   public function testGetUrlIfValidWithoutAccessCheckWithInvalidPath(): void {
     // URLs must not start nor end with ASCII control characters or spaces.

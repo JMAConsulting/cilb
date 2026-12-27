@@ -12,7 +12,7 @@ dependencies:
     - node.type.article
   module:
     - image
-    - text
+    - text_with_summary
     - user
 _core:
   default_config_hash: O8PxzfG8DOHHRu6M23kwR6TDPq_MNfYQ10Mp367ICUQ
@@ -53,4 +53,7 @@ content:
     region: content
 hidden:
   comment: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
   langcode: true

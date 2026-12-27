@@ -2,6 +2,12 @@
 
 /**
  * @file
+ */
+
+use Drupal\file\FileInterface;
+
+/**
+ * @file
  * Hooks for file module.
  */
 
@@ -34,7 +40,8 @@
  *   ],
  * ];
  * @endcode
- * - Use file_save_upload() to trigger the FileUploadSanitizeNameEvent event and
+ * - Use FormFileUploader::saveFormUploadedFiles() to trigger the
+ *   FileUploadSanitizeNameEvent event and
  *   \Drupal\file\Validation\FileValidatorInterface::validate().
  *
  * Important considerations, regardless of the form element used:
@@ -45,7 +52,7 @@
  *
  * @see https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
  * @see \Drupal\file\Validation\FileValidatorInterface
- * @see file_save_upload()
+ * @see FormFileUploader::saveFormUploadedFiles()
  * @see \Drupal\Core\File\Event\FileUploadSanitizeNameEvent
  * @see \Drupal\system\EventSubscriber\SecurityFileUploadEventSubscriber
  * @see \Drupal\file\Element\ManagedFile
@@ -60,38 +67,6 @@
  */
 
 /**
- * Check that files meet a given criteria.
- *
- * This hook lets modules perform additional validation on files. They're able
- * to report a failure by returning one or more error messages.
- *
- * @param \Drupal\file\FileInterface $file
- *   The file entity being validated.
- *
- * @return array
- *   An array of error messages. If there are no problems with the file return
- *   an empty array.
- *
- * @deprecated in drupal:10.2.0 and is removed from drupal:11.0.0. Use the
- *    'file.validator' service instead.
- *
- * @see https://www.drupal.org/node/3363700
- * @see \Drupal\file\Validation\FileValidatorInterface
- */
-function hook_file_validate(\Drupal\file\FileInterface $file) {
-  $errors = [];
-
-  if (!$file->getFilename()) {
-    $errors[] = t("The file's name is empty. Give a name to the file.");
-  }
-  if (strlen($file->getFilename()) > 255) {
-    $errors[] = t("The file's name exceeds the 255 characters limit. Rename the file and try again.");
-  }
-
-  return $errors;
-}
-
-/**
  * Respond to a file that has been copied.
  *
  * @param \Drupal\file\FileInterface $file
@@ -101,13 +76,17 @@ function hook_file_validate(\Drupal\file\FileInterface $file) {
  *
  * @see \Drupal\file\FileRepositoryInterface::copy()
  */
-function hook_file_copy(\Drupal\file\FileInterface $file, \Drupal\file\FileInterface $source) {
+function hook_file_copy(FileInterface $file, FileInterface $source): void {
   // Make sure that the file name starts with the owner's user name.
   if (!str_starts_with($file->getFilename(), $file->getOwner()->name)) {
     $file->setFilename($file->getOwner()->name . '_' . $file->getFilename());
     $file->save();
 
-    \Drupal::logger('file')->notice('Copied file %source has been renamed to %destination', ['%source' => $source->filename, '%destination' => $file->getFilename()]);
+    \Drupal::logger('file')
+      ->notice('Copied file %source has been renamed to %destination', [
+        '%source' => $source->filename,
+        '%destination' => $file->getFilename(),
+      ]);
   }
 }
 
@@ -121,13 +100,17 @@ function hook_file_copy(\Drupal\file\FileInterface $file, \Drupal\file\FileInter
  *
  * @see \Drupal\file\FileRepositoryInterface::move()
  */
-function hook_file_move(\Drupal\file\FileInterface $file, \Drupal\file\FileInterface $source) {
+function hook_file_move(FileInterface $file, FileInterface $source): void {
   // Make sure that the file name starts with the owner's user name.
   if (!str_starts_with($file->getFilename(), $file->getOwner()->name)) {
     $file->setFilename($file->getOwner()->name . '_' . $file->getFilename());
     $file->save();
 
-    \Drupal::logger('file')->notice('Moved file %source has been renamed to %destination', ['%source' => $source->filename, '%destination' => $file->getFilename()]);
+    \Drupal::logger('file')
+      ->notice('Moved file %source has been renamed to %destination', [
+        '%source' => $source->filename,
+        '%destination' => $file->getFilename(),
+      ]);
   }
 }
 

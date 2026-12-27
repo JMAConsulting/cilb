@@ -15,7 +15,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
-use Psr\Http\Message\UriInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,32 +39,31 @@ class HttpFoundationFactory implements HttpFoundationFactoryInterface
         $server = [];
         $uri = $psrRequest->getUri();
 
-        if ($uri instanceof UriInterface) {
-            $server['SERVER_NAME'] = $uri->getHost();
-            $server['SERVER_PORT'] = $uri->getPort() ?: ('https' === $uri->getScheme() ? 443 : 80);
-            $server['REQUEST_URI'] = $uri->getPath();
-            $server['QUERY_STRING'] = $uri->getQuery();
+        $server['SERVER_NAME'] = $uri->getHost();
+        $server['SERVER_PORT'] = $uri->getPort() ?: ('https' === $uri->getScheme() ? 443 : 80);
+        $server['REQUEST_URI'] = $uri->getPath();
+        $server['QUERY_STRING'] = $uri->getQuery();
 
-            // PSR-7 doesn't keep the query params in sync with the URI, but the query string must match the query bag;
-            // some implementations leave the query params empty, keep the query string of the URI for them
-            if ($queryParams = $psrRequest->getQueryParams()) {
-                @parse_str($server['QUERY_STRING'], $query);
+        // PSR-7 doesn't keep the query params in sync with the URI, but the query string must match the query bag;
+        // some implementations leave the query params empty, keep the query string of the URI for them
+        if ($queryParams = $psrRequest->getQueryParams()) {
+            @parse_str($server['QUERY_STRING'], $query);
 
-                if ($query !== $queryParams) {
-                    $server['QUERY_STRING'] = http_build_query($queryParams, '', '&');
-                }
-            }
-
-            if ('' !== $server['QUERY_STRING']) {
-                $server['REQUEST_URI'] .= '?'.$server['QUERY_STRING'];
-            }
-
-            if ('https' === $uri->getScheme()) {
-                $server['HTTPS'] = 'on';
+            if ($query !== $queryParams) {
+                $server['QUERY_STRING'] = http_build_query($queryParams, '', '&');
             }
         }
 
+        if ('' !== $server['QUERY_STRING']) {
+            $server['REQUEST_URI'] .= '?'.$server['QUERY_STRING'];
+        }
+
+        if ('https' === $uri->getScheme()) {
+            $server['HTTPS'] = 'on';
+        }
+
         $server['REQUEST_METHOD'] = $psrRequest->getMethod();
+        $server['SERVER_PROTOCOL'] = 'HTTP/'.$psrRequest->getProtocolVersion();
 
         $server = array_replace($psrRequest->getServerParams(), $server);
         $headers = $psrRequest->getHeaders();
@@ -126,7 +124,7 @@ class HttpFoundationFactory implements HttpFoundationFactoryInterface
      */
     protected function getTemporaryPath(): string
     {
-        return tempnam(sys_get_temp_dir(), uniqid('symfony', true));
+        return tempnam(sys_get_temp_dir(), 'symfony');
     }
 
     public function createResponse(ResponseInterface $psrResponse, bool $streamed = false): Response

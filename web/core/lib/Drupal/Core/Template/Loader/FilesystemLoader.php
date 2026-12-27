@@ -12,7 +12,7 @@ use Twig\Loader\FilesystemLoader as TwigFilesystemLoader;
  *
  * This loader adds module and theme template paths as namespaces to the Twig
  * filesystem loader so that templates can be referenced by namespace, like
- * @block/block.html.twig or @my_theme/page.html.twig.
+ * "@block/block.html.twig" or "@my_theme/page.html.twig".
  */
 class FilesystemLoader extends TwigFilesystemLoader {
 
@@ -64,7 +64,7 @@ class FilesystemLoader extends TwigFilesystemLoader {
   /**
    * {@inheritdoc}
    */
-  public function addPath(string $path, string $namespace = self::MAIN_NAMESPACE/*, bool $check = TRUE */): void {
+  public function addPath(string $path, string $namespace = self::MAIN_NAMESPACE, bool $check = TRUE): void {
     // Invalidate the cache.
     $this->cache = [];
     $this->paths[$namespace][] = rtrim($path, '/\\');
