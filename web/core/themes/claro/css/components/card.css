@@ -16,7 +16,7 @@
   --card-border-color: var(--color-gray-200-o-80);
   --card-border-radius-size: var(--base-border-radius);
   --card-image-border-radius-size: calc(var(--card-border-radius-size) - var(--card-border-size));
-  --card-box-shadow: 0 0.25rem 0.625rem rgba(0, 0, 0, 0.1);
+  --card-box-shadow: 0 0.25rem 0.625rem rgb(0, 0, 0, 0.1);
 }
 
 .card {
@@ -32,7 +32,6 @@
 }
 
 /* 588px theme screenshot width */
-
 @media screen and (min-width: 36.75rem) {
   .card--horizontal {
     flex-direction: row;
@@ -44,7 +43,6 @@
 }
 
 /* 53.75rem it is width of screenshot image + toolbar width(15rem) + 2rem of margins. */
-
 @media screen and (min-width: 53.75rem) {
   .toolbar-tray-open.toolbar-vertical.toolbar-fixed .card--horizontal {
     flex-direction: row;
@@ -54,7 +52,6 @@
 /**
  * Card image.
  */
-
 .card__image {
   overflow: hidden;
   border-radius: var(--card-image-border-radius-size) var(--card-image-border-radius-size) 0 0;
@@ -72,7 +69,6 @@
 }
 
 /* 53.75rem it is width of screenshot image + toolbar width(15rem) + 2rem of margins. */
-
 @media screen and (max-width: 53.75rem) {
   .toolbar-tray-open.toolbar-vertical.toolbar-fixed .card--horizontal .card__image {
     flex-basis: auto;
@@ -92,7 +88,6 @@
 /**
  * Card content.
  */
-
 .card__content-wrapper {
   display: flex;
   flex-direction: column;
@@ -128,7 +123,6 @@
 /**
  * Card content.
  */
-
 .card__content {
   flex-grow: 1;
 }
@@ -136,19 +130,17 @@
 /**
  * Card content items (title, description).
  */
-
 .card__content-item {
   margin-block: 0 var(--space-m);
-}
 
-.card__content-item:last-child {
-  margin-block-end: 0;
+  &:last-child {
+    margin-block-end: 0;
+  }
 }
 
 /**
  * Card footer.
  */
-
 .card__footer {
   order: 100;
   margin-block-start: var(--space-l);
@@ -157,8 +149,8 @@
 .card__footer .action-links {
   margin-block: 0;
   text-align: right; /* LTR */
-}
 
-[dir="rtl"] :is(.card__footer .action-links) {
-  text-align: left;
+  [dir="rtl"] & {
+    text-align: left;
+  }
 }

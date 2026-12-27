@@ -10,6 +10,12 @@ use Drupal\Core\Field\FieldItemListInterface;
 
 /**
  * Plugin implementation of the 'text_textarea_with_summary' widget.
+ *
+ * @deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. Use
+ * \Drupal\text_with_summary\Plugin\Field\FieldWidget\TextareaWithSummaryWidget
+ * instead.
+ *
+ * @see https://www.drupal.org/node/3568381
  */
 #[FieldWidget(
   id: 'text_textarea_with_summary',
@@ -100,8 +106,11 @@ class TextareaWithSummaryWidget extends TextareaWidget {
    */
   public function errorElement(array $element, ConstraintViolationInterface $violation, array $form, FormStateInterface $form_state) {
     $element = parent::errorElement($element, $violation, $form, $form_state);
+    if ($element === FALSE) {
+      return FALSE;
+    }
     $property_path_array = explode('.', $violation->getPropertyPath());
-    return ($element === FALSE) ? FALSE : $element[$property_path_array[1]];
+    return count($property_path_array) > 1 ? $element[$property_path_array[1]] : $element;
   }
 
 }

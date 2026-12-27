@@ -11,16 +11,18 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Controller\AssetControllerBase;
 use Drupal\system\Controller\CssAssetController;
 use Drupal\system\Controller\JsAssetController;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Tests that the asset controllers reject invalid aggregate requests.
- *
- * @covers \Drupal\system\Controller\AssetControllerBase::deliver
- * @group asset
- * @runTestsInSeparateProcesses
  */
+#[Group('asset')]
+#[RunTestsInSeparateProcesses]
+#[CoversMethod(AssetControllerBase::class, 'deliver')]
 class AssetControllerTest extends KernelTestBase {
 
   /**

@@ -6,13 +6,16 @@ namespace Drupal\Tests\locale\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\locale\LocaleDefaultOptions;
 use Drupal\locale\StringInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the locale string storage, string objects and data API.
- *
- * @group locale
  */
+#[Group('locale')]
+#[RunTestsInSeparateProcesses]
 class LocaleStringTest extends KernelTestBase {
 
   /**
@@ -73,16 +76,20 @@ class LocaleStringTest extends KernelTestBase {
     // Create translation and find it by lid and source.
     $langcode = 'es';
     $translation = $this->createTranslation($source, $langcode);
-    $this->assertEquals(LOCALE_NOT_CUSTOMIZED, $translation->customized);
+    $this->assertEquals(LocaleDefaultOptions::NOT_CUSTOMIZED, $translation->customized);
     $string1 = $this->storage->findTranslation(['language' => $langcode, 'lid' => $source->lid]);
     $this->assertEquals($translation->translation, $string1->translation);
-    $string2 = $this->storage->findTranslation(['language' => $langcode, 'source' => $source->source, 'context' => $source->context]);
+    $string2 = $this->storage->findTranslation([
+      'language' => $langcode,
+      'source' => $source->source,
+      'context' => $source->context,
+    ]);
     $this->assertEquals($translation->translation, $string2->translation);
     $translation
       ->setCustomized()
       ->save();
     $translation = $this->storage->findTranslation(['language' => $langcode, 'lid' => $source->lid]);
-    $this->assertEquals(LOCALE_CUSTOMIZED, $translation->customized);
+    $this->assertEquals(LocaleDefaultOptions::CUSTOMIZED, $translation->customized);
 
     // Delete translation.
     $translation->delete();
@@ -145,17 +152,25 @@ class LocaleStringTest extends KernelTestBase {
     // Not customized translations.
     $translate1 = $this->createAllTranslations($source1);
     // Customized translations.
-    $this->createAllTranslations($source2, ['customized' => LOCALE_CUSTOMIZED]);
+    $this->createAllTranslations($source2, ['customized' => LocaleDefaultOptions::CUSTOMIZED]);
     // Try quick search function with different field combinations.
     $langcode = 'es';
-    $found = $this->storage->findTranslation(['language' => $langcode, 'source' => $source1->source, 'context' => $source1->context]);
+    $found = $this->storage->findTranslation([
+      'language' => $langcode,
+      'source' => $source1->source,
+      'context' => $source1->context,
+    ]);
     $this->assertNotNull($found, 'Translation not found searching by source and context.');
     $this->assertNotNull($found->language);
     $this->assertNotNull($found->translation);
     $this->assertFalse($found->isNew());
     $this->assertEquals($translate1[$langcode]->translation, $found->translation);
     // Now try a translation not found.
-    $found = $this->storage->findTranslation(['language' => $langcode, 'source' => $source3->source, 'context' => $source3->context]);
+    $found = $this->storage->findTranslation([
+      'language' => $langcode,
+      'source' => $source3->source,
+      'context' => $source3->context,
+    ]);
     $this->assertNotNull($found);
     $this->assertSame($source3->lid, $found->lid);
     $this->assertNull($found->translation);
@@ -167,11 +182,18 @@ class LocaleStringTest extends KernelTestBase {
     $this->assertCount(2 * $language_count, $translations);
 
     // Load all customized translations.
-    $translations = $this->storage->getTranslations(['customized' => LOCALE_CUSTOMIZED, 'translated' => TRUE]);
+    $translations = $this->storage->getTranslations([
+      'customized' => LocaleDefaultOptions::CUSTOMIZED,
+      'translated' => TRUE,
+    ]);
     $this->assertCount($language_count, $translations);
 
     // Load all Spanish customized translations.
-    $translations = $this->storage->getTranslations(['language' => 'es', 'customized' => LOCALE_CUSTOMIZED, 'translated' => TRUE]);
+    $translations = $this->storage->getTranslations([
+      'language' => 'es',
+      'customized' => LocaleDefaultOptions::CUSTOMIZED,
+      'translated' => TRUE,
+    ]);
     $this->assertCount(1, $translations);
 
     // Load all source strings without translation (1).
@@ -211,7 +233,7 @@ class LocaleStringTest extends KernelTestBase {
    * @return array
    *   Translation list.
    */
-  protected function createAllTranslations(StringInterface $source, array $values = []) {
+  protected function createAllTranslations(StringInterface $source, array $values = []): array {
     $list = [];
     /** @var \Drupal\Core\Language\LanguageManagerInterface $language_manager */
     $language_manager = $this->container->get('language_manager');

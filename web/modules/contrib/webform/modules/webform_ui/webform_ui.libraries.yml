@@ -4,3 +4,8 @@ webform_ui:
       css/webform_ui.module.css: {}
   js:
     js/webform_ui.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings

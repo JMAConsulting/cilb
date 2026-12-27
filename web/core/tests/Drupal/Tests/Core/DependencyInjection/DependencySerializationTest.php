@@ -8,18 +8,23 @@ use Drupal\Component\DependencyInjection\ReverseContainer;
 use Drupal\Core\DependencyInjection\DependencySerializationTrait;
 use Drupal\Core\Test\TestKernel;
 use Drupal\Tests\UnitTestCase;
-use Symfony\Component\DependencyInjection\ContainerAwareInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * @coversDefaultClass \Drupal\Core\DependencyInjection\DependencySerializationTrait
- * @group DependencyInjection
+ * Tests Drupal\Core\DependencyInjection\DependencySerializationTrait.
  */
+#[CoversClass(DependencySerializationTrait::class)]
+#[Group('DependencyInjection')]
 class DependencySerializationTest extends UnitTestCase {
 
   /**
-   * @covers ::__sleep
-   * @covers ::__wakeup
+   * Tests serialization.
+   *
+   * @legacy-covers ::__sleep
+   * @legacy-covers ::__wakeup
    */
   public function testSerialization(): void {
     // Create a pseudo service and dependency injected object.
@@ -41,12 +46,43 @@ class DependencySerializationTest extends UnitTestCase {
     $this->assertEmpty($dependencySerialization->getServiceIds());
   }
 
+  /**
+   * Tests serialization of objects with virtual properties.
+   *
+   * @see DependencySerializationTrait::__sleep
+   */
+  #[RequiresPhp('>= 8.4')]
+  public function testVirtualProperties(): void {
+    $object = new DependencySerializationVirtualPropertyTestDummy();
+
+    // Virtual properties have no stored value, so __sleep() must not return
+    // them, and must not run their get hooks either.
+    $this->assertEqualsCanonicalizing(['hookCalls', 'stored', '_serviceIds', '_entityStorages'], $object->__sleep());
+    $this->assertSame(0, $object->hookCalls);
+
+    // Serializing must not cause a warning about the virtual property.
+    set_error_handler(function (int $errno, string $errstr): never {
+      throw new \ErrorException($errstr, 0, $errno);
+    });
+    try {
+      $string = serialize($object);
+    }
+    finally {
+      restore_error_handler();
+    }
+
+    /** @var \Drupal\Tests\Core\DependencyInjection\DependencySerializationVirtualPropertyTestDummy $object */
+    $object = unserialize($string);
+    $this->assertSame('stored value', $object->stored);
+    $this->assertSame('virtual value', $object->virtual);
+  }
+
 }
 
 /**
  * Defines a test class which has a single service as dependency.
  */
-class DependencySerializationTestDummy implements ContainerAwareInterface {
+class DependencySerializationTestDummy {
 
   use DependencySerializationTrait;
 
@@ -76,11 +112,8 @@ class DependencySerializationTestDummy implements ContainerAwareInterface {
 
   /**
    * {@inheritdoc}
-   *
-   * phpcs:ignore Drupal.Commenting.FunctionComment.VoidReturn
-   * @return void
    */
-  public function setContainer(?ContainerInterface $container = NULL) {
+  public function setContainer(?ContainerInterface $container): void {
     $this->container = $container;
   }
 

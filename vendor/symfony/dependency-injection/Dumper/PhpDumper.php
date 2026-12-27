@@ -107,10 +107,8 @@ class PhpDumper extends Dumper
 
     /**
      * Sets the dumper to be used when dumping proxies in the generated container.
-     *
-     * @return void
      */
-    public function setProxyDumper(DumperInterface $proxyDumper)
+    public function setProxyDumper(DumperInterface $proxyDumper): void
     {
         $this->proxyDumper = $proxyDumper;
         $this->hasProxyDumper = !$proxyDumper instanceof NullDumper;
@@ -145,8 +143,6 @@ class PhpDumper extends Dumper
             'debug' => true,
             'hot_path_tag' => 'container.hot_path',
             'preload_tags' => ['container.preload', 'container.no_preload'],
-            'inline_factories_parameter' => 'container.dumper.inline_factories', // @deprecated since Symfony 6.3
-            'inline_class_loader_parameter' => 'container.dumper.inline_class_loader', // @deprecated since Symfony 6.3
             'inline_factories' => null,
             'inline_class_loader' => null,
             'preload_classes' => [],
@@ -163,22 +159,11 @@ class PhpDumper extends Dumper
         $this->inlineFactories = false;
         if (isset($options['inline_factories'])) {
             $this->inlineFactories = $this->asFiles && $options['inline_factories'];
-        } elseif (!$options['inline_factories_parameter']) {
-            trigger_deprecation('symfony/dependency-injection', '6.3', 'Option "inline_factories_parameter" passed to "%s()" is deprecated, use option "inline_factories" instead.', __METHOD__);
-        } elseif ($this->container->hasParameter($options['inline_factories_parameter'])) {
-            trigger_deprecation('symfony/dependency-injection', '6.3', 'Option "inline_factories_parameter" passed to "%s()" is deprecated, use option "inline_factories" instead.', __METHOD__);
-            $this->inlineFactories = $this->asFiles && $this->container->getParameter($options['inline_factories_parameter']);
         }
 
         $this->inlineRequires = $options['debug'];
         if (isset($options['inline_class_loader'])) {
             $this->inlineRequires = $options['inline_class_loader'];
-        } elseif (!$options['inline_class_loader_parameter']) {
-            trigger_deprecation('symfony/dependency-injection', '6.3', 'Option "inline_class_loader_parameter" passed to "%s()" is deprecated, use option "inline_class_loader" instead.', __METHOD__);
-            $this->inlineRequires = false;
-        } elseif ($this->container->hasParameter($options['inline_class_loader_parameter'])) {
-            trigger_deprecation('symfony/dependency-injection', '6.3', 'Option "inline_class_loader_parameter" passed to "%s()" is deprecated, use option "inline_class_loader" instead.', __METHOD__);
-            $this->inlineRequires = $this->container->getParameter($options['inline_class_loader_parameter']);
         }
 
         $this->serviceLocatorTag = $options['service_locator_tag'];
@@ -272,7 +257,7 @@ class PhpDumper extends Dumper
             $preloadedFiles = [];
             $ids = $this->container->getRemovedIds();
             foreach ($this->container->getDefinitions() as $id => $definition) {
-                if (!$definition->isPublic()) {
+                if (!$definition->isPublic() && '.' !== ($id[0] ?? '-')) {
                     $ids[$id] = true;
                 }
             }
@@ -432,9 +417,10 @@ class PhpDumper extends Dumper
     private function analyzeReferences(): void
     {
         (new AnalyzeServiceReferencesPass(false, $this->hasProxyDumper))->process($this->container);
-        $checkedNodes = [];
         $this->circularReferences = [];
         $this->singleUsePrivateIds = [];
+        $references = [];
+        $constructorReferences = [];
         foreach ($this->container->getCompiler()->getServiceReferenceGraph()->getNodes() as $id => $node) {
             if (!$node->getValue() instanceof Definition) {
                 continue;
@@ -444,96 +430,105 @@ class PhpDumper extends Dumper
                 $this->singleUsePrivateIds[$id] = $id;
             }
 
-            $this->collectCircularReferences($id, $node->getOutEdges(), $checkedNodes);
+            $references[$id] ??= [];
+            $constructorReferences[$id] ??= [];
+            foreach ($node->getOutEdges() as $edge) {
+                $targetNode = $edge->getDestNode();
+
+                // A direct self-reference is dumped as the local $instance, unless it comes from
+                // an expression: that compiles to a container lookup, which re-enters the factory
+                // unless the service is shared before its setup runs.
+                $selfReferenceIsInlined = !$edge->isFromExpression() || $edge->isReferencedByConstructor();
+
+                if (($node === $targetNode && !$edge->isLazy() && $selfReferenceIsInlined) || !$targetNode->getValue() instanceof Definition || $edge->isWeak()) {
+                    continue;
+                }
+
+                $targetId = $targetNode->getId();
+                $references[$id][$targetId] = true;
+                if ($edge->isReferencedByConstructor() && !$edge->isLazy()) {
+                    $constructorReferences[$id][$targetId] = true;
+                }
+            }
         }
 
         $this->container->getCompiler()->getServiceReferenceGraph()->clear();
+
+        // A reference is part of a loop when both ends are in the same strongly connected component.
+        // The loop goes only through constructors when both ends are also in the same component of the constructor references.
+        $components = $this->collectStronglyConnectedComponents($references);
+        $constructorComponents = $this->collectStronglyConnectedComponents($constructorReferences);
+        foreach ($references as $id => $targetIds) {
+            foreach (array_keys($targetIds) as $targetId) {
+                if ($components[$id] === $components[$targetId]) {
+                    $this->circularReferences[$id][$targetId] = isset($constructorReferences[$id][$targetId]) && $constructorComponents[$id] === $constructorComponents[$targetId];
+                }
+            }
+        }
+
         $this->singleUsePrivateIds = array_diff_key($this->singleUsePrivateIds, $this->circularReferences);
     }
 
-    private function collectCircularReferences(string $sourceId, array $edges, array &$checkedNodes, array &$loops = [], array $path = [], bool $byConstructor = true): void
+    /**
+     * Runs Tarjan's algorithm without recursion, so that deep service graphs cannot exhaust the stack.
+     *
+     * @param array<string, array<string, true>> $references
+     *
+     * @return array<string, int> The component of each service
+     */
+    private function collectStronglyConnectedComponents(array $references): array
     {
-        $path[$sourceId] = $byConstructor;
-        $checkedNodes[$sourceId] = true;
-        foreach ($edges as $edge) {
-            $node = $edge->getDestNode();
-            $id = $node->getId();
+        $components = [];
+        $index = [];
+        $lowLink = [];
+        $stack = [];
+        $onStack = [];
+        $nextIndex = 0;
 
-            // A direct self-reference is dumped as the local $instance, unless it comes from
-            // an expression: that compiles to a container lookup, which re-enters the factory
-            // unless the service is shared before its setup runs.
-            $selfReferenceIsInlined = !$edge->isFromExpression() || $edge->isReferencedByConstructor();
-
-            if (($sourceId === $id && !$edge->isLazy() && $selfReferenceIsInlined) || !$node->getValue() instanceof Definition || $edge->isWeak()) {
+        foreach (array_keys($references) as $rootId) {
+            if (isset($index[$rootId])) {
                 continue;
             }
 
-            if (isset($path[$id])) {
-                $loop = null;
-                $loopByConstructor = $edge->isReferencedByConstructor() && !$edge->isLazy();
-                $pathInLoop = [$id, []];
-                foreach ($path as $k => $pathByConstructor) {
-                    if (null !== $loop) {
-                        $loop[] = $k;
-                        $pathInLoop[1][$k] = $pathByConstructor;
-                        $loops[$k][] = &$pathInLoop;
-                        $loopByConstructor = $loopByConstructor && $pathByConstructor;
-                    } elseif ($k === $id) {
-                        $loop = [];
-                    }
-                }
-                $this->addCircularReferences($id, $loop, $loopByConstructor);
-            } elseif (!isset($checkedNodes[$id])) {
-                $this->collectCircularReferences($id, $node->getOutEdges(), $checkedNodes, $loops, $path, $edge->isReferencedByConstructor() && !$edge->isLazy());
-            } elseif (isset($loops[$id])) {
-                // we already had detected loops for this edge
-                // let's check if we have a common ancestor in one of the detected loops
-                foreach ($loops[$id] as [$first, $loopPath]) {
-                    if (!isset($path[$first])) {
-                        continue;
-                    }
-                    // We have a common ancestor, let's fill the current path
-                    $fillPath = null;
-                    foreach ($loopPath as $k => $pathByConstructor) {
-                        if (null !== $fillPath) {
-                            $fillPath[$k] = $pathByConstructor;
-                        } elseif ($k === $id) {
-                            $fillPath = $path;
-                            $fillPath[$k] = $pathByConstructor;
-                        }
+            $index[$rootId] = $lowLink[$rootId] = $nextIndex++;
+            $stack[] = $rootId;
+            $onStack[$rootId] = true;
+            $visits = [[$rootId, array_keys($references[$rootId])]];
+
+            while ($visits) {
+                $top = \count($visits) - 1;
+                $id = $visits[$top][0];
+
+                if (null !== $targetId = array_pop($visits[$top][1])) {
+                    if (!isset($index[$targetId])) {
+                        $index[$targetId] = $lowLink[$targetId] = $nextIndex++;
+                        $stack[] = $targetId;
+                        $onStack[$targetId] = true;
+                        $visits[] = [$targetId, array_keys($references[$targetId] ?? [])];
+                    } elseif (isset($onStack[$targetId])) {
+                        $lowLink[$id] = min($lowLink[$id], $index[$targetId]);
                     }
 
-                    // we can now build the loop
-                    $loop = null;
-                    $loopByConstructor = $edge->isReferencedByConstructor() && !$edge->isLazy();
-                    foreach ($fillPath as $k => $pathByConstructor) {
-                        if (null !== $loop) {
-                            $loop[] = $k;
-                            $loopByConstructor = $loopByConstructor && $pathByConstructor;
-                        } elseif ($k === $first) {
-                            $loop = [];
-                        }
-                    }
-                    $this->addCircularReferences($first, $loop, $loopByConstructor);
-                    break;
+                    continue;
+                }
+
+                array_pop($visits);
+                if ($visits) {
+                    $parentId = $visits[$top - 1][0];
+                    $lowLink[$parentId] = min($lowLink[$parentId], $lowLink[$id]);
+                }
+
+                if ($lowLink[$id] === $index[$id]) {
+                    do {
+                        $memberId = array_pop($stack);
+                        unset($onStack[$memberId]);
+                        $components[$memberId] = $index[$id];
+                    } while ($memberId !== $id);
                 }
             }
         }
-        unset($path[$sourceId]);
-    }
 
-    private function addCircularReferences(string $sourceId, array $currentPath, bool $byConstructor): void
-    {
-        $currentId = $sourceId;
-        $currentPath = array_reverse($currentPath);
-        $currentPath[] = $currentId;
-        foreach ($currentPath as $parentId) {
-            if (empty($this->circularReferences[$parentId][$currentId])) {
-                $this->circularReferences[$parentId][$currentId] = $byConstructor;
-            }
-
-            $currentId = $parentId;
-        }
+        return $components;
     }
 
     private function collectLineage(string $class, array &$lineage): void
@@ -1065,7 +1060,7 @@ class PhpDumper extends Dumper
             return $code;
         }
 
-        $code .= \sprintf(<<<'EOTXT'
+        return $code.\sprintf(<<<'EOTXT'
 
                     if (isset($container->%s[%s])) {
                         return $container->%1$s[%2$s];
@@ -1075,8 +1070,6 @@ class PhpDumper extends Dumper
             $this->container->getDefinition($id)->isPublic() ? 'services' : 'privates',
             $this->doExport($id)
         );
-
-        return $code;
     }
 
     private function addInlineService(string $id, Definition $definition, ?Definition $inlineDef = null, bool $forConstructor = true): string
@@ -1188,8 +1181,8 @@ class PhpDumper extends Dumper
     {
         $tail = $return ? str_repeat(')', substr_count($return, '(') - substr_count($return, ')')).";\n" : '';
 
+        $arguments = [];
         if (BaseServiceLocator::class === $definition->getClass() && $definition->hasTag($this->serviceLocatorTag)) {
-            $arguments = [];
             foreach ($definition->getArgument(0) as $k => $argument) {
                 $arguments[$k] = $argument->getValues()[0];
             }
@@ -1197,7 +1190,6 @@ class PhpDumper extends Dumper
             return $return.$this->dumpValue(new ServiceLocatorArgument($arguments)).$tail;
         }
 
-        $arguments = [];
         foreach ($definition->getArguments() as $i => $value) {
             $arguments[] = (\is_string($i) ? $i.': ' : '').$this->dumpValue($value);
         }
@@ -1308,6 +1300,8 @@ class PhpDumper extends Dumper
             {
                 private const DEPRECATED_PARAMETERS = [];
 
+                private const NONEMPTY_PARAMETERS = [];
+
                 protected \$parameters = [];
 
                 public function __construct()
@@ -1315,6 +1309,8 @@ class PhpDumper extends Dumper
 
             EOF;
         $code = str_replace("    private const DEPRECATED_PARAMETERS = [];\n\n", $this->addDeprecatedParameters(), $code);
+        $code = str_replace("    private const NONEMPTY_PARAMETERS = [];\n\n", $this->addNonEmptyParameters(), $code);
+
         if ($this->asFiles) {
             $code = str_replace('__construct()', '__construct(private array $buildParameters = [], protected string $containerDir = __DIR__)', $code);
 
@@ -1421,7 +1417,7 @@ class PhpDumper extends Dumper
     {
         $ids = $this->container->getRemovedIds();
         foreach ($this->container->getDefinitions() as $id => $definition) {
-            if (!$definition->isPublic()) {
+            if (!$definition->isPublic() && '.' !== ($id[0] ?? '-')) {
                 $ids[$id] = true;
             }
         }
@@ -1470,6 +1466,24 @@ class PhpDumper extends Dumper
         }
 
         return "    private const DEPRECATED_PARAMETERS = [\n{$code}    ];\n\n";
+    }
+
+    private function addNonEmptyParameters(): string
+    {
+        if (!($bag = $this->container->getParameterBag()) instanceof ParameterBag) {
+            return '';
+        }
+
+        if (!$nonEmpty = $bag->allNonEmpty()) {
+            return '';
+        }
+        $code = '';
+        ksort($nonEmpty);
+        foreach ($nonEmpty as $param => $message) {
+            $code .= '        '.$this->doExport($param).' => '.$this->doExport($message).",\n";
+        }
+
+        return "    private const NONEMPTY_PARAMETERS = [\n{$code}    ];\n\n";
     }
 
     private function addMethodMap(): string
@@ -1621,14 +1635,16 @@ class PhpDumper extends Dumper
 
     private function addDefaultParametersMethod(): string
     {
-        if (!$this->container->getParameterBag()->all() && !$this->needsUnsetParameterBag()) {
+        $bag = $this->container->getParameterBag();
+
+        if (!$bag->all() && (!$bag instanceof ParameterBag || !$bag->allNonEmpty()) && !$this->needsUnsetParameterBag()) {
             return '';
         }
 
         $php = [];
         $dynamicPhp = [];
 
-        foreach ($this->container->getParameterBag()->all() as $key => $value) {
+        foreach ($bag->all() as $key => $value) {
             if ($key !== $resolvedKey = $this->container->resolveEnvPlaceholders($key)) {
                 throw new InvalidArgumentException(\sprintf('Parameter name cannot use env parameters: "%s".', $resolvedKey));
             }
@@ -1658,14 +1674,18 @@ class PhpDumper extends Dumper
                     }
 
                     if (isset($this->loadedDynamicParameters[$name])) {
-                        return $this->loadedDynamicParameters[$name] ? $this->dynamicParameters[$name] : $this->getDynamicParameter($name);
+                        $value = $this->loadedDynamicParameters[$name] ? $this->dynamicParameters[$name] : $this->getDynamicParameter($name);
+                    } elseif (\array_key_exists($name, $this->parameters) && '.' !== ($name[0] ?? '')) {
+                        $value = $this->parameters[$name];
+                    } else {
+                        throw new ParameterNotFoundException($name, extraMessage: self::NONEMPTY_PARAMETERS[$name] ?? null);
                     }
 
-                    if (!\array_key_exists($name, $this->parameters) || '.' === ($name[0] ?? '')) {
-                        throw new ParameterNotFoundException($name);
+                    if (isset(self::NONEMPTY_PARAMETERS[$name]) && (null === $value || '' === $value || [] === $value)) {
+                        throw new \Symfony\Component\DependencyInjection\Exception\EmptyParameterValueException(self::NONEMPTY_PARAMETERS[$name]);
                     }
 
-                    return $this->parameters[$name];
+                    return $value;
                 }
 
                 public function hasParameter(string $name): bool
@@ -1692,7 +1712,7 @@ class PhpDumper extends Dumper
                         foreach ($this->buildParameters as $name => $value) {
                             $parameters[$name] = $value;
                         }
-                        $this->parameterBag = new FrozenParameterBag($parameters, self::DEPRECATED_PARAMETERS);
+                        $this->parameterBag = new FrozenParameterBag($parameters, self::DEPRECATED_PARAMETERS, self::NONEMPTY_PARAMETERS);
                     }
 
                     return $this->parameterBag;
@@ -1704,9 +1724,15 @@ class PhpDumper extends Dumper
             $code = preg_replace('/^.*buildParameters.*\n.*\n.*\n\n?/m', '', $code);
         }
 
-        if (!($bag = $this->container->getParameterBag()) instanceof ParameterBag || !$bag->allDeprecated()) {
+        if (!$bag instanceof ParameterBag || !$bag->allDeprecated()) {
             $code = preg_replace("/\n.*DEPRECATED_PARAMETERS.*\n.*\n.*\n/m", '', $code, 1);
-            $code = str_replace(', self::DEPRECATED_PARAMETERS', '', $code);
+            $code = str_replace(', self::DEPRECATED_PARAMETERS', ', []', $code);
+        }
+
+        if (!$bag instanceof ParameterBag || !$bag->allNonEmpty()) {
+            $code = str_replace(', extraMessage: self::NONEMPTY_PARAMETERS[$name] ?? null', '', $code);
+            $code = str_replace(', self::NONEMPTY_PARAMETERS', '', $code);
+            $code = preg_replace("/\n.*NONEMPTY_PARAMETERS.*\n.*\n.*\n/m", '', $code, 1);
         }
 
         if ($dynamicPhp) {
@@ -1727,7 +1753,7 @@ class PhpDumper extends Dumper
             $getDynamicParameter = str_repeat(' ', 8).'throw new ParameterNotFoundException($name);';
         }
 
-        $code .= <<<EOF
+        return $code.<<<EOF
 
                 private \$loadedDynamicParameters = {$loadedDynamicParameters};
                 private \$dynamicParameters = [];
@@ -1743,8 +1769,6 @@ class PhpDumper extends Dumper
                 }
 
             EOF;
-
-        return $code;
     }
 
     /**
@@ -2019,16 +2043,15 @@ class PhpDumper extends Dumper
         } elseif ($value instanceof Parameter) {
             return $this->dumpParameter($value);
         } elseif ($interpolate && \is_string($value)) {
-            if (preg_match('/^%([^%\s]+)%$/', $value, $match)) {
+            if (preg_match('/^%([^%\s]+)%$/D', $value, $match)) {
                 // we do this to deal with non string values (Boolean, integer, ...)
                 // the preg_replace_callback converts them to strings
                 return $this->dumpParameter($match[1]);
             }
+
             $replaceParameters = fn ($match) => "'.".$this->dumpParameter($match[2]).".'";
 
-            $code = str_replace('%%', '%', preg_replace_callback('/(?<!%)(%)([^%\s\']+)\1/', $replaceParameters, $this->export($value)));
-
-            return $code;
+            return str_replace('%%', '%', preg_replace_callback('/(?<!%)(%)([^%\s\']+)\1/', $replaceParameters, $this->export($value)));
         } elseif ($value instanceof \UnitEnum) {
             return \sprintf('\%s::%s', $value::class, $value->name);
         } elseif ($value instanceof AbstractArgument) {
@@ -2180,11 +2203,8 @@ class PhpDumper extends Dumper
         while (true) {
             $name = '';
             $i = $this->variableCount;
-
-            if ('' === $name) {
-                $name .= $firstChars[$i % $firstCharsLength];
-                $i = (int) ($i / $firstCharsLength);
-            }
+            $name .= $firstChars[$i % $firstCharsLength];
+            $i = (int) ($i / $firstCharsLength);
 
             while ($i > 0) {
                 --$i;
@@ -2312,11 +2332,11 @@ class PhpDumper extends Dumper
             $export = $resolvedExport;
             if (str_ends_with($export, ".''")) {
                 $export = substr($export, 0, -3);
-                if ("'" === $export[1]) {
+                if (preg_match("/^''\.\\\$container->getEnv\('string:[^']++'\)$/", $export)) {
                     $export = substr_replace($export, '', 23, 7);
                 }
             }
-            if ("'" === $export[1]) {
+            if (str_starts_with($export, "''.")) {
                 $export = substr($export, 3);
             }
         }
@@ -2447,7 +2467,7 @@ class PhpDumper extends Dumper
 
                 // replace multiple new lines with a single newline
                 $rawChunk .= preg_replace(['/\n{2,}/S'], "\n", $token[1]);
-            } elseif (\in_array($token[0], [\T_COMMENT, \T_DOC_COMMENT])) {
+            } elseif (\in_array($token[0], [\T_COMMENT, \T_DOC_COMMENT], true)) {
                 if (!\in_array($rawChunk[\strlen($rawChunk) - 1], [' ', "\n", "\r", "\t"], true)) {
                     $rawChunk .= ' ';
                 }

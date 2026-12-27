@@ -4,18 +4,19 @@ namespace Drupal\user\Form;
 
 use Drupal\Component\Utility\EmailValidatorInterface;
 use Drupal\Core\Config\ConfigFactory;
-use Drupal\Core\DependencyInjection\DeprecatedServicePropertyTrait;
 use Drupal\Core\Flood\FloodInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\WorkspaceSafeFormInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Render\Element\Email;
-use Drupal\Core\TypedData\TypedDataManagerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\user\NotificationHandler;
 use Drupal\user\UserInterface;
 use Drupal\user\UserStorageInterface;
 use Drupal\user\UserNameValidator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Provides a user password reset form.
@@ -24,16 +25,20 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * @internal
  */
+#[Route(
+  path: '/user/password',
+  name: 'user.pass',
+  requirements: [
+    '_access' => 'TRUE',
+  ],
+  options: [
+    '_maintenance_access' => TRUE,
+  ],
+  defaults: [
+    '_title' => new TranslatableMarkup('Reset your password'),
+  ],
+)]
 class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
-
-  use DeprecatedServicePropertyTrait;
-
-  /**
-   * The deprecated properties.
-   */
-  protected array $deprecatedProperties = [
-    'typedDataManager' => 'typed_data_manager',
-  ];
 
   /**
    * The user storage.
@@ -64,38 +69,28 @@ class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
   protected $emailValidator;
 
   /**
-   * Constructs a UserPasswordForm object.
-   *
-   * @param \Drupal\user\UserStorageInterface $user_storage
-   *   The user storage.
-   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
-   *   The language manager.
-   * @param \Drupal\Core\Config\ConfigFactory $config_factory
-   *   The config factory.
-   * @param \Drupal\Core\Flood\FloodInterface $flood
-   *   The flood service.
-   * @param \Drupal\user\UserNameValidator|\Drupal\Core\TypedData\TypedDataManagerInterface $userNameValidator
-   *   The user validator service.
-   * @param \Drupal\Component\Utility\EmailValidatorInterface $email_validator
-   *   The email validator service.
+   * The user notification handler.
    */
+  protected NotificationHandler $notificationHandler;
+
   public function __construct(
     UserStorageInterface $user_storage,
     LanguageManagerInterface $language_manager,
     ConfigFactory $config_factory,
     FloodInterface $flood,
-    protected UserNameValidator|TypedDataManagerInterface $userNameValidator,
+    protected UserNameValidator $userNameValidator,
     EmailValidatorInterface $email_validator,
+    ?NotificationHandler $notification_handler = NULL,
   ) {
     $this->userStorage = $user_storage;
     $this->languageManager = $language_manager;
     $this->configFactory = $config_factory;
     $this->flood = $flood;
     $this->emailValidator = $email_validator;
-    if (!$userNameValidator instanceof UserNameValidator) {
-      @\trigger_error('Passing $userNameValidator as \Drupal\Core\TypedData\TypedDataManagerInterface to ' . __METHOD__ . ' () is deprecated in drupal:10.3.0 and is removed in drupal:11.0.0. Pass a Drupal\user\UserValidator instead. See https://www.drupal.org/node/3431205', E_USER_DEPRECATED);
-      $this->userNameValidator = \Drupal::service('user.name_validator');
+    if ($notification_handler === NULL) {
+      @trigger_error('Calling ' . __CLASS__ . ' constructor without the $notificationHandler argument is deprecated in drupal:11.5.0 and it will be required in drupal:12.0.0. See https://www.drupal.org/node/3539363', E_USER_DEPRECATED);
     }
+    $this->notificationHandler = $notification_handler ?? \Drupal::service(NotificationHandler::class);
   }
 
   /**
@@ -109,6 +104,7 @@ class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
       $container->get('flood'),
       $container->get('user.name_validator'),
       $container->get('email.validator'),
+      $container->get(NotificationHandler::class),
     );
   }
 
@@ -211,8 +207,7 @@ class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
     $account = $form_state->getValue('account');
     if ($account) {
       // Mail one time login URL and instructions using current language.
-      $mail = _user_mail_notify('password_reset', $account);
-      if (!empty($mail)) {
+      if ($this->notificationHandler->sendPasswordReset($account)) {
         $this->logger('user')
           ->info('Password reset instructions mailed to %name at %email.', [
             '%name' => $account->getAccountName(),

@@ -3,6 +3,7 @@
 namespace Drupal\views\Form;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\WorkspaceSafeFormInterface;
@@ -79,7 +80,7 @@ class ViewsExposedForm extends FormBase implements WorkspaceSafeFormInterface {
 
     // Let form plugins know this is for exposed widgets.
     $form_state->set('exposed', TRUE);
-    // Check if the form was already created
+    // Check if the form was already created.
     if ($cache = $this->exposedFormCache->getForm($view->storage->id(), $view->current_display)) {
       return $cache;
     }
@@ -124,7 +125,21 @@ class ViewsExposedForm extends FormBase implements WorkspaceSafeFormInterface {
     if (!$view->hasUrl()) {
       // On any non views.ajax route, use the current route for the form action.
       if ($this->getRouteMatch()->getRouteName() !== 'views.ajax') {
-        $form_action = Url::fromRoute('<current>')->toString();
+        $path = $view->display_handler->getPath();
+
+        if (empty($path)) {
+          $form_action = Url::fromRoute('<current>')->toString();
+        }
+        elseif (UrlHelper::isExternal($path)) {
+          $form_action = $path;
+        }
+        else {
+          // Run the path through URL processing, so the base path is added
+          // when Drupal is installed in a subdirectory.
+          // @todo Views should expect and store a leading /. See:
+          //   https://www.drupal.org/node/2423913
+          $form_action = Url::fromUserInput('/' . ltrim($path, '/'))->toString();
+        }
       }
       else {
         // On the views.ajax route, set the action to the page we were on.
@@ -196,7 +211,6 @@ class ViewsExposedForm extends FormBase implements WorkspaceSafeFormInterface {
     $view->exposed_data = $values;
     $view->exposed_raw_input = [];
 
-    $exclude = ['submit', 'form_build_id', 'form_id', 'form_token', 'exposed_form_plugin', 'reset'];
     /** @var \Drupal\views\Plugin\views\exposed_form\ExposedFormPluginBase $exposed_form_plugin */
     $exposed_form_plugin = $view->display_handler->getPlugin('exposed_form');
     $exposed_form_plugin->exposedFormSubmit($form, $form_state, $exclude);

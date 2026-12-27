@@ -55,10 +55,7 @@ class ResponseCacheStrategy implements ResponseCacheStrategyInterface
         'expires' => false,
     ];
 
-    /**
-     * @return void
-     */
-    public function add(Response $response)
+    public function add(Response $response): void
     {
         ++$this->embeddedResponses;
 
@@ -120,10 +117,7 @@ class ResponseCacheStrategy implements ResponseCacheStrategyInterface
         }
     }
 
-    /**
-     * @return void
-     */
-    public function update(Response $response)
+    public function update(Response $response): void
     {
         // if we have no embedded Response, do nothing
         if (0 === $this->embeddedResponses) {
@@ -205,7 +199,7 @@ class ResponseCacheStrategy implements ResponseCacheStrategyInterface
 
         // Etag headers cannot be merged, they render the response uncacheable
         // by default (except if the response also has max-age etc.).
-        if (null === $response->getEtag() && \in_array($response->getStatusCode(), [200, 203, 300, 301, 410])) {
+        if (null === $response->getEtag() && \in_array($response->getStatusCode(), [200, 203, 300, 301, 410], true)) {
             return false;
         }
 

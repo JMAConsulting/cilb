@@ -9,19 +9,22 @@ use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Cache\NullBackend;
 use Drupal\Core\Config\Checkpoint\Checkpoint;
 use Drupal\Core\Config\Checkpoint\CheckpointExistsException;
-use Drupal\Core\Config\Checkpoint\UnknownCheckpointException;
 use Drupal\Core\Config\Checkpoint\LinearHistory;
+use Drupal\Core\Config\Checkpoint\UnknownCheckpointException;
 use Drupal\Core\KeyValueStore\KeyValueMemoryFactory;
 use Drupal\Core\Lock\NullLockBackend;
 use Drupal\Core\State\State;
 use Drupal\Core\State\StateInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 
 /**
- * @coversDefaultClass \Drupal\Core\Config\Checkpoint\LinearHistory
- * @group Config
+ * Tests Drupal\Core\Config\Checkpoint\LinearHistory.
  */
+#[CoversClass(LinearHistory::class)]
+#[Group('Config')]
 class LinearHistoryTest extends UnitTestCase {
 
   /**
@@ -32,10 +35,12 @@ class LinearHistoryTest extends UnitTestCase {
   private const CHECKPOINT_KEY = 'config.checkpoints';
 
   /**
-   * @covers ::add
-   * @covers ::count
-   * @covers ::getActiveCheckpoint
-   * @covers \Drupal\Core\Config\Checkpoint\Checkpoint
+   * Tests add.
+   *
+   * @legacy-covers ::add
+   * @legacy-covers ::count
+   * @legacy-covers ::getActiveCheckpoint
+   * @legacy-covers \Drupal\Core\Config\Checkpoint\Checkpoint
    */
   public function testAdd(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -78,7 +83,7 @@ class LinearHistoryTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::add
+   * Tests add exception.
    */
   public function testAddException(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -91,12 +96,12 @@ class LinearHistoryTest extends UnitTestCase {
     // Add another checkpoint with the same ID and an exception should be
     // triggered.
     $this->expectException(CheckpointExistsException::class);
-    $this->expectExceptionMessage('Cannot create a checkpoint with the ID "hash1" as it already exists');
+    $this->expectExceptionMessageIs('Cannot create a checkpoint with the ID "hash1" as it already exists');
     $checkpoints->add('hash1', 'Label');
   }
 
   /**
-   * @covers ::delete
+   * Tests delete all.
    */
   public function testDeleteAll(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -117,7 +122,7 @@ class LinearHistoryTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::delete
+   * Tests delete.
    */
   public function testDelete(): void {
     // Create a real State object so that we can manipulate it.
@@ -150,7 +155,7 @@ class LinearHistoryTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::delete
+   * Tests delete exception.
    */
   public function testDeleteException(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -159,13 +164,13 @@ class LinearHistoryTest extends UnitTestCase {
     $checkpoints = new LinearHistory($state->reveal(), $time->reveal());
 
     $this->expectException(UnknownCheckpointException::class);
-    $this->expectExceptionMessage('Cannot delete a checkpoint with the ID "foo" as it does not exist');
+    $this->expectExceptionMessageIs('Cannot delete a checkpoint with the ID "foo" as it does not exist');
 
     $checkpoints->delete('foo');
   }
 
   /**
-   * @covers ::getParents
+   * Tests get parents.
    */
   public function testGetParents(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -184,7 +189,7 @@ class LinearHistoryTest extends UnitTestCase {
   }
 
   /**
-   * @covers ::getParents
+   * Tests get parents exception.
    */
   public function testGetParentsException(): void {
     $state = $this->prophesize(StateInterface::class);
@@ -197,7 +202,7 @@ class LinearHistoryTest extends UnitTestCase {
     $checkpoints = new LinearHistory($state->reveal(), $time->reveal());
 
     $this->expectException(UnknownCheckpointException::class);
-    $this->expectExceptionMessage('The checkpoint "hash3" does not exist');
+    $this->expectExceptionMessageIs('The checkpoint "hash3" does not exist');
     iterator_to_array($checkpoints->getParents('hash3'));
   }
 

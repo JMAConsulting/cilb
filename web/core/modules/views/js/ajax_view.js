@@ -14,7 +14,7 @@
    */
   Drupal.behaviors.ViewsAjaxView = {};
   Drupal.behaviors.ViewsAjaxView.attach = function (context, settings) {
-    if (settings && settings.views && settings.views.ajaxViews) {
+    if (settings?.views?.ajaxViews) {
       const {
         views: { ajaxViews },
       } = settings;
@@ -25,7 +25,7 @@
   };
   Drupal.behaviors.ViewsAjaxView.detach = (context, settings, trigger) => {
     if (trigger === 'unload') {
-      if (settings && settings.views && settings.views.ajaxViews) {
+      if (settings?.views?.ajaxViews) {
         const {
           views: { ajaxViews },
         } = settings;
@@ -63,6 +63,12 @@
   Drupal.views.ajaxView = function (settings) {
     const selector = `.js-view-dom-id-${settings.view_dom_id}`;
     this.$view = $(selector);
+    this.$exposed_form = $(
+      `form#views-exposed-form-${settings.view_name.replace(
+        /_/g,
+        '-',
+      )}-${settings.view_display_id.replace(/_/g, '-')}`,
+    );
 
     // Retrieve the path to use for views' ajax.
     let ajaxPath = drupalSettings.views.ajax_path;
@@ -77,13 +83,39 @@
     let queryString = window.location.search || '';
     if (queryString !== '') {
       // Remove the question mark and Drupal path component if any.
-      queryString = queryString
-        .slice(1)
-        .replace(/q=[^&]+&?|page=[^&]+&?|&?render=[^&]+/, '');
+      queryString = queryString.slice(1);
+
+      // Collect the base names of every named field in the exposed form. The
+      // trailing `[…]` is stripped so a multi-select field named `type[]`
+      // matches URL params serialized by PHP as `type[0]`, `type[1]`, or
+      // `type[]`.
+      const stripArraySuffix = (name) => name.replace(/\[.*$/, '');
+      const exposedFieldBaseNames = new Set(
+        this.$exposed_form
+          .find('[name]')
+          .toArray()
+          .map((el) => stripArraySuffix(el.name)),
+      );
+
+      // Remove current exposed filters.
+      const params = decodeURI(queryString)
+        .split('&')
+        .filter((param) => {
+          const [name] = param.split('=');
+          return (
+            !exposedFieldBaseNames.has(stripArraySuffix(name)) &&
+            /*
+            Submitting filters should reset paging and sorting
+            because that is what happens without AJAX.
+             */
+            !['page', 'reset', 'sort', 'order', 'q', 'render'].includes(name)
+          );
+        });
+      queryString = encodeURI(params.join('&'));
+      // If there is a '?' in ajaxPath, clean URL are on and & should be
+      // used to add parameters.
       if (queryString !== '') {
-        // If there is a '?' in ajaxPath, clean URL are on and & should be
-        // used to add parameters.
-        queryString = (/\?/.test(ajaxPath) ? '&' : '?') + queryString;
+        queryString = (ajaxPath.includes('?') ? '&' : '?') + queryString;
       }
     }
 
@@ -100,12 +132,6 @@
     this.settings = settings;
 
     // Add the ajax to exposed forms.
-    this.$exposed_form = $(
-      `form#views-exposed-form-${settings.view_name.replace(
-        /_/g,
-        '-',
-      )}-${settings.view_display_id.replace(/_/g, '-')}`,
-    );
     once('exposed-form', this.$exposed_form).forEach(
       this.attachExposedFormAjax.bind(this),
     );
@@ -209,21 +235,19 @@
   };
 
   /**
-   * Views scroll to top ajax command.
+   * Sets the browser URL ajax command.
    *
    * @param {Drupal.Ajax} [ajax]
    *   A {@link Drupal.ajax} object.
    * @param {object} response
    *   Ajax response.
-   * @param {string} response.selector
-   *   Selector to use.
-   *
-   * @deprecated in drupal:10.1.0 and is removed from drupal:11.0.0.
-   *   Use Drupal.AjaxCommands.prototype.scrollTop().
-   *
-   * @see https://www.drupal.org/node/3344141
+   * @param {string} response.url
+   *   URL to be set.
    */
-  Drupal.AjaxCommands.prototype.viewsScrollTop = function (ajax, response) {
-    Drupal.AjaxCommands.prototype.scrollTop(ajax, response);
+  Drupal.AjaxCommands.prototype.setBrowserUrl = (ajax, response) => {
+    // Do not change browser URL if we are in a dialog wrapper.
+    if (ajax.element && !ajax.element.closest('.ui-dialog-content')) {
+      window.history.replaceState(null, '', response.url);
+    }
   };
 })(jQuery, Drupal, drupalSettings);

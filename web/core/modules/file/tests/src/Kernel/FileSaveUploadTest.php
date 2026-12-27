@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace Drupal\Tests\file\Kernel;
 
 use Drupal\Core\Messenger\MessengerInterface;
+use Drupal\file\Upload\FormFileUploader;
 use Drupal\KernelTests\KernelTestBase;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
- * Tests file_save_upload().
- *
- * @group file
- * @group legacy
+ * Tests FormFileUploader::saveFormUploadedFiles().
  */
+#[Group('file')]
+#[RunTestsInSeparateProcesses]
 class FileSaveUploadTest extends KernelTestBase {
 
   /**
@@ -49,7 +53,7 @@ class FileSaveUploadTest extends KernelTestBase {
         test: TRUE
       ),
     ]);
-
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $requestStack = new RequestStack();
     $requestStack->push($request);
 
@@ -57,13 +61,12 @@ class FileSaveUploadTest extends KernelTestBase {
   }
 
   /**
-   * Tests file_save_upload() with empty extensions.
+   * Tests FormFileUploader::saveFormUploadedFiles() with empty extensions.
    */
   public function testFileSaveUploadEmptyExtensions(): void {
     // Allow all extensions.
-    $validators = ['file_validate_extensions' => ''];
-    $this->expectDeprecation('\'file_validate_extensions\' is deprecated in drupal:10.2.0 and is removed from drupal:11.0.0. Use the \'FileExtension\' constraint instead. See https://www.drupal.org/node/3363700');
-    $files = file_save_upload('file', $validators);
+    $validators = ['FileExtension' => []];
+    $files = \Drupal::service(FormFileUploader::class)->saveFormUploadedFiles('file', $validators);
     $this->assertCount(1, $files);
     $file = $files[0];
     // @todo work out why move_uploaded_file() is failing.

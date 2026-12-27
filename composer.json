@@ -26,10 +26,10 @@
         "drupal/civicrm_entity": "^4.0.11",
         "drupal/civicrm_group_roles-civicrm_group_roles": "^1.3",
         "drupal/config_ignore": "^3.4",
-        "drupal/core": "10.6.24",
-        "drupal/core-composer-scaffold": "10.6.24",
-        "drupal/core-project-message": "10.6.24",
-        "drupal/core-recommended": "10.6.24",
+        "drupal/core": "11.5.1",
+        "drupal/core-composer-scaffold": "11.5.1",
+        "drupal/core-project-message": "11.5.1",
+        "drupal/core-recommended": "11.5.1",
         "drupal/entity_print": "^2.21",
         "drupal/jquery_ui": "^1.8",
         "drupal/lang_dropdown": "^2.1",
@@ -39,18 +39,17 @@
         "drupal/menu_per_role": "^1.10",
         "drupal/nagios": "^1.25",
         "drupal/redirect_after_login": "^3.0.2",
-        "drupal/redirect_page_by_role": "^3.2",
         "drupal/registration_role": "^2.0",
-        "drupal/skinr": "^2.0@alpha",
         "drupal/smtp": "^1.6",
         "drupal/token": "^1.18",
         "drupal/user_email_verification": "^1.2",
         "drupal/webform": "^6.3.2",
         "drupal/webform_authorizenet": "^1.0",
         "drupal/webform_civicrm": "^6.3.6",
-        "drush/drush": "^12.5",
+        "drush/drush": "^13.8",
         "guzzlehttp/guzzle": "~7.19.1",
         "guzzlehttp/psr7": "~2.13.0",
+        "mglaman/composer-drupal-lenient": "^2.0",
         "mpdf/mpdf": "^8.2",
         "phpoffice/phpspreadsheet": "^5"
     },
@@ -70,7 +69,9 @@
             "cweagans/composer-patches": true,
             "civicrm/civicrm-asset-plugin": true,
             "civicrm/composer-downloads-plugin": true,
-            "civicrm/composer-compile-plugin": true
+            "civicrm/composer-compile-plugin": true,
+            "mglaman/composer-drupal-lenient": true,
+            "symfony/runtime": true
         },
         "audit": {
             "ignore": {
@@ -83,37 +84,46 @@
         "sort-packages": true
     },
     "extra": {
-  	"patches": {
-        "civicrm/civicrm-core": {
-            "Use Short date in find payments search": "./patches/search_ui_use_short_date_on_find_contribution.patch",
-            "Allow for sending invoice when not logged in": "./patches/sending_invoice_when_not_logged_in.patch",
-            "Use short date on manage exams screen": "./patches/manage_event_listing_short_date.patch",
-            "Fix boot seqeunce": "./patches/fix_boot_sequence.patch",
-            "Apply patch to trim entity ID search values": "patches/civicrm_trim_entity_id_search_value.patch",
-            "Apply patch to fix issue with non admins accessing the civicrm user dashboard": "patches/civicrm_allow_non_admins_user_dashboard_access.patch",
-            "Apply patches to core to support Monday, Wednesday, Friday Report": "patches/civicrm_report_fixes.patch",
-            "Apply patches to civicrm event to support backoffice form links": "patches/civicrm_participant_links.patch",
-            "Apply patch to download invoice": "patches/civicrm_invoice.patch",
-            "Apply patch to hide revert changes button on loggin report": "patches/hide_revert_changes.patch",
-            "Apply patch to support date queries in Webform customisation": "patches/support_webform_civicrm_customisation.patch",
-            "Do not log API params on failed API calls": "patches/civicrm_api_failure_log_no_params.patch"
+        "patches": {
+            "civicrm/civicrm-core": {
+                "Use Short date in find payments search": "./patches/search_ui_use_short_date_on_find_contribution.patch",
+                "Allow for sending invoice when not logged in": "./patches/sending_invoice_when_not_logged_in.patch",
+                "Use short date on manage exams screen": "./patches/manage_event_listing_short_date.patch",
+                "Fix boot seqeunce": "./patches/fix_boot_sequence.patch",
+                "Apply patch to trim entity ID search values": "patches/civicrm_trim_entity_id_search_value.patch",
+                "Apply patch to fix issue with non admins accessing the civicrm user dashboard": "patches/civicrm_allow_non_admins_user_dashboard_access.patch",
+                "Apply patches to core to support Monday, Wednesday, Friday Report": "patches/civicrm_report_fixes.patch",
+                "Apply patches to civicrm event to support backoffice form links": "patches/civicrm_participant_links.patch",
+                "Apply patch to download invoice": "patches/civicrm_invoice.patch",
+                "Apply patch to hide revert changes button on loggin report": "patches/hide_revert_changes.patch",
+                "Apply patch to support date queries in Webform customisation": "patches/support_webform_civicrm_customisation.patch",
+                "Do not log API params on failed API calls": "patches/civicrm_api_failure_log_no_params.patch"
+            },
+            "drupal/entity_print": {
+                "Issue #3063998: mPDF Plugin": "https://www.drupal.org/files/issues/2022-12-01/3063998-18.patch"
+            },
+            "drupal/user_email_verification": {
+                "Apply patch to support configurable redirection": "patches/user_email_verification_redirect.patch",
+                "Ensure that verification email is triggered when a user is created": "patches/user_email_verification_trigger_email.patch"
+            },
+            "drupal/webform_civicrm": {
+                "Apply patch to prevent creating pending contribution if existing_payment is selected": "patches/webform_civicrm_existing_payment.patch",
+                "Expose contribution ID for further post processing": "patches/webform_civicrm_expose_contribution_id.patch",
+                "Delay contribution receipt send": "patches/webform_civicrm_delay_send_receipt.patch",
+                "Apply patch to support year": "patches/birth_date_year.patch",
+                "Pass payment description as a string so failed-payment API logging does not exhaust memory": "patches/webform_civicrm_string_payment_description.patch"
+            },
+            "drupal/mailcontrol": {
+                "Allow installation on Drupal 11": "patches/mailcontrol_drupal_11.patch"
+            },
+            "drupal/webform_authorizenet": {
+                "Drupal 11 compatibility: replace watchdog_exception()": "patches/webform_authorizenet_drupal_11.patch"
+            },
+            "drupal/webform": {
+                "Declare script dependencies that Drupal 11.5 no longer loads first": "patches/webform_library_dependencies.patch"
+            }
         },
-        "drupal/entity_print": {
-            "Issue #3063998: mPDF Plugin": "https://www.drupal.org/files/issues/2022-12-01/3063998-18.patch"
-        },
-        "drupal/user_email_verification": {
-          "Apply patch to support configurable redirection": "patches/user_email_verification_redirect.patch",
-          "Ensure that verification email is triggered when a user is created": "patches/user_email_verification_trigger_email.patch"
-        },
-        "drupal/webform_civicrm": {
-            "Apply patch to prevent creating pending contribution if existing_payment is selected": "patches/webform_civicrm_existing_payment.patch",
-            "Expose contribution ID for further post processing": "patches/webform_civicrm_expose_contribution_id.patch",
-            "Delay contribution receipt send": "patches/webform_civicrm_delay_send_receipt.patch",
-            "Apply patch to support year": "patches/birth_date_year.patch",
-            "Pass payment description as a string so failed-payment API logging does not exhaust memory": "patches/webform_civicrm_string_payment_description.patch"
-        }
-    },
-  	"drupal-scaffold": {
+        "drupal-scaffold": {
             "locations": {
                 "web-root": "web/"
             }
@@ -168,7 +178,16 @@
                 "      composer remove drupal/core-project-message"
             ]
         },
-        "compile-whitelist": ["civicrm/civicrm-core", "civicrm/composer-compile-lib"],
-        "enable-patching": "true"
+        "compile-whitelist": [
+            "civicrm/civicrm-core",
+            "civicrm/composer-compile-lib"
+        ],
+        "enable-patching": "true",
+        "drupal-lenient": {
+            "allowed-list": [
+                "drupal/mailcontrol",
+                "drupal/webform_authorizenet"
+            ]
+        }
     }
 }

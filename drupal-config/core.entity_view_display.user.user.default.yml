@@ -15,8 +15,23 @@ targetEntityType: user
 bundle: user
 mode: default
 content:
+  masquerade:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 50
+    region: content
   member_for:
     weight: 5
+    region: content
+  user_email_verification_verified:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+  user_email_verification_verified_date:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
     region: content
   user_picture:
     type: image
@@ -33,4 +48,8 @@ hidden:
   civicrm_dashboard: true
   civicrm_profiles: true
   civicrm_record: true
+  created: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
   langcode: true

@@ -9,18 +9,28 @@ use Drupal\migrate\Plugin\MigrateIdMapInterface;
 use Drupal\migrate\Row;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests rolling back of imports.
- *
- * @group migrate
  */
+#[Group('migrate')]
+#[RunTestsInSeparateProcesses]
 class MigrateRollbackTest extends MigrateTestBase {
 
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['field', 'taxonomy', 'text', 'user', 'system'];
+  protected static $modules = [
+    'field',
+    'filter',
+    'taxonomy',
+    'text',
+    'text_with_summary',
+    'user',
+    'system',
+  ];
 
   /**
    * {@inheritdoc}

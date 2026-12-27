@@ -10,7 +10,6 @@ internal.navigation:
     js/arrow-navigation.js: {}
   css:
     theme:
-      css/base/fonts.css: {}
       css/base/variables.css: {}
       css/components/admin-toolbar.css: {}
       css/components/top-bar.css: {}
@@ -19,6 +18,7 @@ internal.navigation:
       css/components/toolbar-block.css: {}
   dependencies:
     - core/drupal.displace
+    - core/font
     - core/once
     - core/tabbable
     - navigation/admin-reset-styles
@@ -27,6 +27,16 @@ internal.navigation:
     - navigation/internal.tooltip
     - navigation/internal.popover
     - navigation/internal.safe-triangle
+
+internal.navigation-workspaces:
+  # Internal library. Do not depend on it outside core nor add core usage
+  # beyond the Navigation module.
+  version: VERSION
+  css:
+    theme:
+      css/components/toolbar-workspaces.css: {}
+  dependencies:
+    - navigation/internal.navigation
 
 admin-reset-styles:
   css:

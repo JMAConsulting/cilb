@@ -5,7 +5,7 @@ const adminTest = {
 
   before(browser) {
     browser.drupalInstall({ installProfile: 'nightwatch_a11y_testing' });
-    // If an admin theme other than Claro is being used for testing, install it.
+    // If an admin theme other than Admin is being used for testing, install it.
     if (argv.adminTheme && argv.adminTheme !== browser.globals.adminTheme) {
       browser.drupalEnableTheme(argv.adminTheme, true);
     }
@@ -16,7 +16,10 @@ const adminTest = {
 };
 const testCases = [
   { name: 'User Edit', path: '/user/1/edit' },
-  { name: 'Create Article', path: '/user/1/edit' },
+  {
+    name: 'Create Article',
+    path: '/node/add/article?destination=/admin/content',
+  },
   { name: 'Create Page', path: '/node/add/page?destination=/admin/content' },
   { name: 'Content Page', path: '/admin/content' },
   { name: 'Structure Page', path: '/admin/structure' },

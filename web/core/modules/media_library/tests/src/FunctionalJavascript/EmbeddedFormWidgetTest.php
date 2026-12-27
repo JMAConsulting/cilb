@@ -9,12 +9,15 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\media\Entity\Media;
 use Drupal\Tests\TestFileCreationTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests media widget nested inside another widget.
- *
- * @group media_library
  */
+#[Group('media_library')]
+#[RunTestsInSeparateProcesses]
 class EmbeddedFormWidgetTest extends WebDriverTestBase {
 
   use TestFileCreationTrait;
@@ -94,9 +97,8 @@ class EmbeddedFormWidgetTest extends WebDriverTestBase {
 
   /**
    * Tests media inside another widget that validates too enthusiastically.
-   *
-   * @dataProvider insertionReselectionProvider
    */
+  #[DataProvider('insertionReselectionProvider')]
   public function testInsertionAndReselection($widget): void {
     $this->container
       ->get('entity_display.repository')
@@ -124,9 +126,9 @@ class EmbeddedFormWidgetTest extends WebDriverTestBase {
     $this->drupalGet('node/add/basic_page');
     $wrapper = $assert_session->elementExists('css', '#media_image_field-media-library-wrapper');
     $wrapper->pressButton('Add media');
-    $this->assertNotNull($assert_session->waitForText('Add or select media'));
+    $this->assertTrue($assert_session->waitForText('Add or select media'));
     $page->attachFileToField('Add file', $this->container->get('file_system')->realpath($jpg_image->uri));
-    $this->assertNotNull($assert_session->waitForText('Alternative text'));
+    $this->assertTrue($assert_session->waitForText('Alternative text'));
     $page->fillField('Alternative text', $this->randomString());
     $assert_session->elementExists('css', '.ui-dialog-buttonpane')->pressButton('Save and insert');
     $first_item_locator = "(//div[@data-drupal-selector='edit-media-image-field-selection-0'])[1]";
@@ -141,7 +143,7 @@ class EmbeddedFormWidgetTest extends WebDriverTestBase {
     $added_media = array_pop($media_items);
     $added_media_id = $added_media->id();
     $wrapper->pressButton('Add media');
-    $this->assertNotNull($assert_session->waitForText('Add or select media'));
+    $this->assertTrue($assert_session->waitForText('Add or select media'));
     $assert_session->elementExists('xpath', "(//div[contains(@class, 'media-library-item')])[1]")->click();
     $assert_session->checkboxChecked("media_library_select_form[$added_media_id]");
     $assert_session->elementExists('css', '.ui-dialog-buttonpane')->pressButton('Insert selected');

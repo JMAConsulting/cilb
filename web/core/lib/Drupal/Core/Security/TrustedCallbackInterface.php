@@ -11,22 +11,21 @@ interface TrustedCallbackInterface {
 
   /**
    * Untrusted callbacks throw exceptions.
+   *
+   * @deprecated in drupal:11.5.0 and is removed from drupal:13.0.0. There is
+   *   no replacement. This is the default behavior.
+   *
+   * @see https://www.drupal.org/node/3627046
    */
   const THROW_EXCEPTION = 'exception';
 
   /**
-   * Untrusted callbacks trigger E_USER_WARNING errors.
-   *
-   * @deprecated in drupal:10.3.0 and is removed from drupal:11.0.0. Use
-   *   TrustedCallbackInterface::THROW_EXCEPTION or
-   *   TrustedCallbackInterface::TRIGGER_SILENCED_DEPRECATION instead.
-   *
-   * @see https://www.drupal.org/node/3427367
-   */
-  const TRIGGER_WARNING = 'warning';
-
-  /**
    * Untrusted callbacks trigger silenced E_USER_DEPRECATION errors.
+   *
+   * @deprecated in drupal:11.5.0 and is removed from drupal:13.0.0. There is
+   *   no replacement. This behavior is no longer supported.
+   *
+   * @see https://www.drupal.org/node/3627046
    */
   const TRIGGER_SILENCED_DEPRECATION = 'silenced_deprecation';
 

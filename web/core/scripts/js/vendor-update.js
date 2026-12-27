@@ -1,14 +1,21 @@
 /**
  * @file
  * Copy files for JS vendor dependencies from node_modules to the assets/vendor
- * folder.
+ * folder, and update their versions in core.libraries.yml.
  *
- * This script handles all dependencies except CKEditor and Modernizr, which
- * require a custom build step.
+ * CKEditor 5 LTS releases are not published to npm. To use one, clone
+ * https://github.com/drupal-ckeditor/ckeditor5 and check out the release tag.
+ * Build the packages with:
+ * @code
+ * pnpm install
+ * pnpm run release:prepare-packages --compile-only --ci
+ * @endcode
+ * Then run this script with the CKEDITOR_PACKAGES_PATH environment variable
+ * set to the release/npm folder created by the build.
  */
 
-const path = require('path');
-const { copyFile, writeFile, readFile, chmod, mkdir } = require('fs').promises;
+const path = require('node:path');
+const { copyFile, writeFile, readFile, chmod, mkdir } = require('node:fs').promises;
 const ckeditor5Files = require('./assets/ckeditor5Files');
 const jQueryUIProcess = require('./assets/process/jqueryui');
 const mapProcess = require('./assets/process/map');
@@ -16,6 +23,9 @@ const mapProcess = require('./assets/process/map');
 const coreFolder = path.resolve(__dirname, '../../');
 const packageFolder = `${coreFolder}/node_modules`;
 const assetsFolder = `${coreFolder}/assets/vendor`;
+const ckeditor5Folder = process.env.CKEDITOR_PACKAGES_PATH
+  ? path.resolve(process.env.CKEDITOR_PACKAGES_PATH)
+  : packageFolder;
 
 (async () => {
   const librariesPath = `${coreFolder}/core.libraries.yml`;
@@ -80,6 +90,15 @@ const assetsFolder = `${coreFolder}/assets/vendor`;
       files: ['backbone.js', 'backbone-min.js', 'backbone-min.js.map'],
     },
     {
+      pack: 'htmx.org',
+      folder: 'htmx',
+      library: 'htmx',
+      files: [
+        { from: 'dist/htmx.min.js', to: 'htmx.min.js' },
+        { from: 'dist/htmx.js', to: 'htmx.js' },
+      ],
+    },
+    {
       pack: 'jquery',
       files: [
         { from: 'dist/jquery.js', to: 'jquery.js' },
@@ -104,15 +123,6 @@ const assetsFolder = `${coreFolder}/assets/vendor`;
         { from: 'dist/once.js', to: 'once.js' },
         { from: 'dist/once.min.js', to: 'once.min.js' },
         { from: 'dist/once.min.js.map', to: 'once.min.js.map' },
-      ],
-    },
-    {
-      pack: 'shepherd.js',
-      folder: 'shepherd',
-      library: 'internal.shepherd',
-      files: [
-        { from: 'dist/js/shepherd.min.js', to: 'shepherd.min.js' },
-        { from: 'dist/js/shepherd.min.js.map', to: 'shepherd.min.js.map' },
       ],
     },
     { pack: 'sortablejs', folder: 'sortable', files: ['Sortable.min.js'] },
@@ -194,9 +204,18 @@ const assetsFolder = `${coreFolder}/assets/vendor`;
         'ui/widgets/resizable.js',
       ],
     },
+    {
+      pack: '@floating-ui/dom',
+      folder: 'floating-ui',
+      library: 'internal.floating-ui',
+      files: [
+        { from: '../core/dist/floating-ui.core.umd.min.js', to: 'floating-ui.core.umd.min.js' },
+        { from: 'dist/floating-ui.dom.umd.min.js', to: 'floating-ui.dom.umd.min.js' },
+      ],
+    },
     // CKEditor 5 builds the list of files dynamically based on what exists
     // in the filesystem.
-    ...ckeditor5Files(packageFolder),
+    ...ckeditor5Files(ckeditor5Folder),
   ];
 
   /**
@@ -226,6 +245,8 @@ const assetsFolder = `${coreFolder}/assets/vendor`;
 
   for (const { pack, files = [], folder = false, library = false, process = {} } of ASSET_LIST) {
     const sourceFolder = pack;
+    // The package may be specified as an absolute path outside node_modules.
+    const sourcePath = path.resolve(packageFolder, pack);
     const libraryName = library || folder || pack;
     const destFolder = folder || pack;
     // Add a callback for map files by default.
@@ -234,14 +255,14 @@ const assetsFolder = `${coreFolder}/assets/vendor`;
     // Update the library version in core.libraries.yml with the version
     // from the npm package.
     try {
-      const packageInfo = JSON.parse((await readFile(`${packageFolder}/${sourceFolder}/package.json`)).toString());
+      const packageInfo = JSON.parse((await readFile(`${sourcePath}/package.json`)).toString());
       updateLibraryVersion(libraryName, packageInfo);
     } catch (e) {
       // The package.json file doesn't exist, so nothing to do.
     }
 
     for (const file of files.map(normalizeFile)) {
-      const sourceFile = `${packageFolder}/${sourceFolder}/${file.from}`;
+      const sourceFile = `${sourcePath}/${file.from}`;
       const destFile = `${assetsFolder}/${destFolder}/${file.to}`;
       const extension = path.extname(file.from);
 

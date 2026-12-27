@@ -5,6 +5,7 @@ webform_share.admin:
   js:
     js/webform_share.admin.js: {}
   dependencies:
+    - core/once
     - core/jquery
     - core/drupal.announce
 

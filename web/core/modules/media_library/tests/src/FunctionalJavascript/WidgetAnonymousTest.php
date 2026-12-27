@@ -6,12 +6,14 @@ namespace Drupal\Tests\media_library\FunctionalJavascript;
 
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the widget works as expected for anonymous users.
- *
- * @group media_library
  */
+#[Group('media_library')]
+#[RunTestsInSeparateProcesses]
 class WidgetAnonymousTest extends MediaLibraryTestBase {
 
   /**
@@ -64,7 +66,7 @@ class WidgetAnonymousTest extends MediaLibraryTestBase {
 
     // Select the first media item (should be Dog).
     $this->selectMediaItem(0);
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
 
     // Ensure that the selection completed successfully.
     $this->waitForText('Dog');
@@ -75,7 +77,7 @@ class WidgetAnonymousTest extends MediaLibraryTestBase {
 
     // Select the second media item (should be Cat).
     $this->selectMediaItem(1);
-    $this->pressInsertSelected('Added one media item.');
+    $this->pressInsertSelected('Added 1 media item.');
 
     // Ensure that the selection completed successfully.
     $this->waitForText('Cat');

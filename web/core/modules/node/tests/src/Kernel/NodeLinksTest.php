@@ -10,12 +10,14 @@ use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
 use Drupal\Tests\node\Traits\NodeCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the output of node links (read more, add new comment, etc).
- *
- * @group node
  */
+#[Group('node')]
+#[RunTestsInSeparateProcesses]
 class NodeLinksTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -31,6 +33,8 @@ class NodeLinksTest extends KernelTestBase {
     'datetime',
     'filter',
     'text',
+    'text_with_summary',
+    'filter',
     'node',
     'views',
   ];
@@ -72,10 +76,15 @@ class NodeLinksTest extends KernelTestBase {
       'promote' => NodeInterface::PROMOTED,
     ]);
 
-    // Links are displayed by default.
-    $this->drupalGet('node');
-    $this->assertSession()->pageTextContains($node->getTitle());
-    $this->assertSession()->linkExists('Read more');
+    // Full view doesn't have read more link.
+    $this->drupalGet('node/' . $node->id());
+    $this->assertSession()->linkNotExists('Read more');
+
+    // Teaser has read more link.
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('node');
+    $teaser_build = $view_builder->view($node, 'teaser');
+    $teaser_output = \Drupal::service('renderer')->renderInIsolation($teaser_build);
+    $this->assertStringContainsString('Read more', (string) $teaser_output);
 
     // Hide links.
     \Drupal::service('entity_display.repository')
@@ -83,9 +92,10 @@ class NodeLinksTest extends KernelTestBase {
       ->removeComponent('links')
       ->save();
 
-    $this->drupalGet('node');
-    $this->assertSession()->pageTextContains($node->getTitle());
-    $this->assertSession()->linkNotExists('Read more');
+    // Test teaser view after hiding links.
+    $teaser_build = $view_builder->view($node, 'teaser');
+    $teaser_output = \Drupal::service('renderer')->renderInIsolation($teaser_build);
+    $this->assertStringNotContainsString('Read more', (string) $teaser_output);
   }
 
 }
