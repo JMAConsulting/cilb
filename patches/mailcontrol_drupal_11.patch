@@ -1,0 +1,13 @@
+diff --git a/mailcontrol.info.yml b/mailcontrol.info.yml
+index 260f27430..8b90ec75b 100644
+--- a/mailcontrol.info.yml
++++ b/mailcontrol.info.yml
+@@ -2,7 +2,7 @@ type: module
+ name: MailControl
+ description: 'Extends original account settings page with the ability to turn on/off all standard mails.'
+ package: Development
+-core_version_requirement: ^8.8 || ^9 || ^10
++core_version_requirement: ^8.8 || ^9 || ^10 || ^11
+ configure: entity.user.admin_form
+ dependencies:
+  - drupal:user

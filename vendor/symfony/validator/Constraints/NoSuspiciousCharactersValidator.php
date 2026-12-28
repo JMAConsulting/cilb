@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 /**
- * @author Mathieu Lechat <mathieu.lechat@les-tilleuls.coop>
+ * @author Mathieu Lechat <math.lechat@gmail.com>
  */
 class NoSuspiciousCharactersValidator extends ConstraintValidator
 {
@@ -74,10 +74,7 @@ class NoSuspiciousCharactersValidator extends ConstraintValidator
     {
     }
 
-    /**
-     * @return void
-     */
-    public function validate(mixed $value, Constraint $constraint)
+    public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof NoSuspiciousCharacters) {
             throw new UnexpectedTypeException($constraint, NoSuspiciousCharacters::class);
@@ -118,21 +115,25 @@ class NoSuspiciousCharactersValidator extends ConstraintValidator
         // ICU only looks for repeated non-spacing marks; mb_scrub() keeps invalid UTF-8 from hiding the rest of the value
         $hasInvisibleCharacters = ($checks & NoSuspiciousCharacters::CHECK_INVISIBLE) && preg_match(self::INVISIBLE_CHARACTERS, mb_scrub($value, 'UTF-8'));
 
-        if (!$checker->isSuspicious($value) && !$hasInvisibleCharacters) {
+        if (!$checker->isSuspicious($value, $errorCode) && !$hasInvisibleCharacters) {
             return;
         }
 
         foreach (self::CHECK_ERROR as $check => $error) {
-            if (!($checks & $check)) {
-                continue;
-            }
-
-            if (NoSuspiciousCharacters::CHECK_INVISIBLE !== $check || !$hasInvisibleCharacters) {
-                $checker->setChecks($check);
-
-                if (!$checker->isSuspicious($value)) {
+            if (\PHP_VERSION_ID < 80204) {
+                if (!($checks & $check)) {
                     continue;
                 }
+
+                if (NoSuspiciousCharacters::CHECK_INVISIBLE !== $check || !$hasInvisibleCharacters) {
+                    $checker->setChecks($check);
+
+                    if (!$checker->isSuspicious($value)) {
+                        continue;
+                    }
+                }
+            } elseif (!($errorCode & $check) && (NoSuspiciousCharacters::CHECK_INVISIBLE !== $check || !$hasInvisibleCharacters)) {
+                continue;
             }
 
             $this->context->buildViolation($constraint->{$error['messageProperty']})

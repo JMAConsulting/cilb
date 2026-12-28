@@ -5,7 +5,6 @@ namespace Drupal\jsonapi\Controller;
 use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Core\Access\AccessResultReasonInterface;
 use Drupal\Core\Cache\CacheableMetadata;
-use Drupal\Core\DependencyInjection\DeprecatedServicePropertyTrait;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
@@ -18,7 +17,7 @@ use Drupal\Core\Lock\LockAcquiringException;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
 use Drupal\file\Upload\ContentDispositionFilenameParser;
-use Drupal\file\Upload\FileUploadHandler;
+use Drupal\file\Upload\FileUploadHandlerInterface;
 use Drupal\file\Upload\FileUploadLocationTrait;
 use Drupal\file\Upload\FileUploadResult;
 use Drupal\file\Upload\InputStreamFileWriterInterface;
@@ -34,6 +33,7 @@ use Drupal\jsonapi\JsonApiResource\ResourceObject;
 use Drupal\jsonapi\JsonApiResource\ResourceObjectData;
 use Drupal\jsonapi\ResourceResponse;
 use Drupal\jsonapi\ResourceType\ResourceType;
+use Drupal\jsonapi\Routing\Routes;
 use Symfony\Component\HttpFoundation\File\Exception\AccessDeniedException;
 use Symfony\Component\HttpFoundation\File\Exception\CannotWriteFileException;
 use Symfony\Component\HttpFoundation\File\Exception\NoFileException;
@@ -58,43 +58,18 @@ use Symfony\Component\Validator\ConstraintViolationInterface;
  */
 class FileUpload {
 
-  use DeprecatedServicePropertyTrait;
   use EntityValidationTrait;
   use FileUploadLocationTrait;
   use FileValidatorSettingsTrait;
 
-  /**
-   * {@inheritdoc}
-   */
-  protected array $deprecatedProperties = [
-    'fileUploader' => 'jsonapi.file.uploader.field',
-  ];
-
-  /**
-   * Constructs a new FileUpload object.
-   *
-   * @phpstan-ignore-next-line
-   */
   public function __construct(
     protected AccountInterface $currentUser,
     protected EntityFieldManagerInterface $fieldManager,
-    protected FileUploadHandler | TemporaryJsonapiFileFieldUploader $fileUploadHandler,
+    protected FileUploadHandlerInterface $fileUploadHandler,
     protected HttpKernelInterface $httpKernel,
-    protected ?InputStreamFileWriterInterface $inputStreamFileWriter = NULL,
-    protected ?FileSystemInterface $fileSystem = NULL,
+    protected InputStreamFileWriterInterface $inputStreamFileWriter,
+    protected FileSystemInterface $fileSystem,
   ) {
-    if (!$this->fileUploadHandler instanceof FileUploadHandler) {
-      @trigger_error('Calling ' . __METHOD__ . '() without the $fileUploadHandler argument being an instance of ' . FileUploadHandler::class . ' is deprecated in drupal:10.3.0 and it will be required in drupal:11.0.0. See https://www.drupal.org/node/3445266', E_USER_DEPRECATED);
-      $this->fileUploadHandler = \Drupal::service('file.upload_handler');
-    }
-    if (!$this->inputStreamFileWriter) {
-      @trigger_error('Calling ' . __METHOD__ . '() without the $inputStreamFileWriter argument is deprecated in drupal:10.3.0 and it will be required in drupal:11.0.0. See https://www.drupal.org/node/3445266', E_USER_DEPRECATED);
-      $this->inputStreamFileWriter = \Drupal::service('file.input_stream_file_writer');
-    }
-    if (!$this->fileSystem) {
-      @trigger_error('Calling ' . __METHOD__ . '() without the $fileSystem argument is deprecated in drupal:10.3.0 and it will be required in drupal:11.0.0. See https://www.drupal.org/node/3445266', E_USER_DEPRECATED);
-      $this->fileSystem = \Drupal::service('file_system');
-    }
   }
 
   /**
@@ -160,13 +135,23 @@ class FileUpload {
     $result = $this->handleFileUploadForResource($request, $resource_type, $file_field_name);
     $file = $result->getFile();
 
+    // Contributed modules, such as File Entity, can add bundles to files. The
+    // file field can then reference several file resource types, so use the
+    // one that matches the bundle of the uploaded file.
+    $relatable_resource_types = $resource_type->getRelatableResourceTypesByField($resource_type->getPublicName($file_field_name));
+    $file_resource_type = reset($relatable_resource_types);
+    foreach ($relatable_resource_types as $relatable_resource_type) {
+      if ($relatable_resource_type->getBundle() === $file->bundle()) {
+        $file_resource_type = $relatable_resource_type;
+        break;
+      }
+    }
+
     // @todo Remove line below in favor of commented line in https://www.drupal.org/project/drupal/issues/2878463.
-    $self_link = new Link(new CacheableMetadata(), Url::fromRoute('jsonapi.file--file.individual', ['entity' => $file->uuid()]), 'self');
+    $self_link = new Link(new CacheableMetadata(), Url::fromRoute(Routes::getRouteName($file_resource_type, 'individual'), ['entity' => $file->uuid()]), 'self');
     /* $self_link = new Link(new CacheableMetadata(), $this->entity->toUrl('jsonapi'), ['self']); */
     $links = new LinkCollection(['self' => $self_link]);
 
-    $relatable_resource_types = $resource_type->getRelatableResourceTypesByField($resource_type->getPublicName($file_field_name));
-    $file_resource_type = reset($relatable_resource_types);
     $resource_object = ResourceObject::createFromEntity($file_resource_type, $file);
     return new ResourceResponse(new JsonApiDocumentTopLevel(new ResourceObjectData([$resource_object], 1), new NullIncludedData(), $links), 201, []);
   }
@@ -234,7 +219,7 @@ class FileUpload {
     catch (FileExistsException $e) {
       throw new HttpException(500, $e->getMessage(), $e);
     }
-    catch (FileException $e) {
+    catch (FileException) {
       throw new HttpException(500, 'Temporary file could not be moved to file location');
     }
 

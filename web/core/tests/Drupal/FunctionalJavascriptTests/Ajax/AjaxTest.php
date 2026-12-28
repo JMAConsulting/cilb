@@ -6,12 +6,14 @@ namespace Drupal\FunctionalJavascriptTests\Ajax;
 
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests AJAX responses.
- *
- * @group Ajax
  */
+#[Group('Ajax')]
+#[RunTestsInSeparateProcesses]
 class AjaxTest extends WebDriverTestBase {
 
   /**
@@ -24,11 +26,21 @@ class AjaxTest extends WebDriverTestBase {
    */
   protected $defaultTheme = 'stark';
 
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    if ($this->name() === 'testAjaxFocus') {
+      $this->markTestSkipped("Skipped due to frequent random test failures. See https://www.drupal.org/project/drupal/issues/3396536");
+    }
+    parent::setUp();
+  }
+
   public function testAjaxWithAdminRoute(): void {
-    \Drupal::service('theme_installer')->install(['stable9', 'claro']);
+    \Drupal::service('theme_installer')->install(['stark', 'default_admin']);
     $theme_config = \Drupal::configFactory()->getEditable('system.theme');
-    $theme_config->set('admin', 'claro');
-    $theme_config->set('default', 'stable9');
+    $theme_config->set('admin', 'default_admin');
+    $theme_config->set('default', 'stark');
     $theme_config->save();
 
     $account = $this->drupalCreateUser(['view the administration theme']);
@@ -38,16 +50,16 @@ class AjaxTest extends WebDriverTestBase {
     // admin theme.
     $this->drupalGet('admin/ajax-test/theme');
     $assert = $this->assertSession();
-    $assert->pageTextContains('Current theme: claro');
+    $assert->pageTextContains('Current theme: default_admin');
 
     // Now click the modal, which should use the front-end theme.
     $this->drupalGet('ajax-test/dialog');
-    $assert->pageTextNotContains('Current theme: stable9');
+    $assert->pageTextNotContains('Current theme: stark');
     $this->clickLink('Link 8 (ajax)');
     $assert->assertWaitOnAjaxRequest();
 
-    $assert->pageTextContains('Current theme: stable9');
-    $assert->pageTextNotContains('Current theme: claro');
+    $assert->pageTextContains('Current theme: stark');
+    $assert->pageTextNotContains('Current theme: default_admin');
   }
 
   /**
@@ -264,12 +276,57 @@ JS;
   }
 
   /**
-   * Tests that Ajax errors are visible in the UI.
+   * Tests Ajax error messages for HTTP failures and network errors.
    */
-  public function testUiAjaxException(): void {
+  public function testUiAjaxErrorUserFacingMessages(): void {
+    $this->failOnJavascriptConsoleErrors = FALSE;
+
+    // Test various server error codes.
+    $httpCases = [
+      500 => 'Something went wrong (error 500). Try again later.',
+      503 => 'Something went wrong (error 503). Try again later.',
+      418 => 'Something went wrong (error 418). Try again later.',
+    ];
+    foreach ($httpCases as $code => $expectedMessage) {
+      $this->drupalGet('ajax-test/http-status-link/' . $code);
+      $this->clickLink('Ajax HTTP status');
+      $this->assertSession()->statusMessageContainsAfterWait($expectedMessage, 'error');
+    }
+
+    // Test network error.
+    $this->drupalGet('ajax-test/exception-link');
+    $this->getSession()->executeScript(<<<'JS'
+(function () {
+  const xhr = { status: 0, statusText: '', responseText: '', readyState: 0 };
+  new Drupal.AjaxError(xhr, '/ajax-test/fake', null);
+})();
+JS);
+    $this->assertSession()->statusMessageContainsAfterWait(
+      'Something went wrong (network error). Try again later.',
+      'error',
+    );
+
+    // Test non-error status code (e.g. 200 with invalid response body).
+    // Should not display a misleading error code.
+    $this->drupalGet('ajax-test/exception-link');
+    $this->getSession()->executeScript(<<<'JS'
+(function () {
+  const xhr = { status: 200, statusText: 'OK', responseText: 'invalid', readyState: 4 };
+  new Drupal.AjaxError(xhr, '/ajax-test/fake', null);
+})();
+JS);
+    $this->assertSession()->statusMessageContainsAfterWait(
+      'Something went wrong. Try again later.',
+      'error',
+    );
+  }
+
+  /**
+   * Tests that Ajax error messages appear across default themes and can close.
+   */
+  public function testUiAjaxErrorMessageThemes(): void {
     $themes = [
-      'olivero',
-      'claro',
+      'default_admin',
       'stark',
     ];
     \Drupal::service('theme_installer')->install($themes);
@@ -280,21 +337,20 @@ JS;
       $theme_config->save();
       \Drupal::service('router.builder')->rebuildIfNeeded();
 
-      $this->drupalGet('ajax-test/exception-link');
+      $this->drupalGet('ajax-test/http-status-link/500');
       $page = $this->getSession()->getPage();
       // We don't want the test to error out because of an expected Javascript
       // console error.
       $this->failOnJavascriptConsoleErrors = FALSE;
-      // Click on the AJAX link.
-      $this->clickLink('Ajax Exception');
+      $this->clickLink('Ajax HTTP status');
       $this->assertSession()
-        ->statusMessageContainsAfterWait("Oops, something went wrong. Check your browser's developer console for more details.", 'error');
+        ->statusMessageContainsAfterWait('Something went wrong (error 500). Try again later.', 'error');
 
-      if ($theme === 'olivero') {
+      if ($theme === 'default_admin') {
         // Check that the message can be closed.
-        $this->click('.messages__close');
+        $this->click('.button--dismiss');
         $this->assertTrue($page->find('css', '.messages--error')
-          ->hasClass('hidden'));
+          ->hasClass('visually-hidden'));
       }
     }
 
@@ -307,7 +363,6 @@ JS;
    * Tests ajax focus handling.
    */
   public function testAjaxFocus(): void {
-    $this->markTestSkipped("Skipped due to frequent random test failures. See https://www.drupal.org/project/drupal/issues/3396536");
     $this->drupalGet('/ajax_forms_test_get_form');
 
     $this->assertNotNull($select = $this->assertSession()->elementExists('css', '#edit-select'));
@@ -348,6 +403,31 @@ JS;
     $this->assertSession()->assertWaitOnAjaxRequest();
     $has_focus_id = $this->getSession()->evaluateScript('document.activeElement.id');
     $this->assertEquals('edit-textfield-3', $has_focus_id);
+
+    $this->assertNotNull($email_field1 = $this->assertSession()->elementExists('css', '#edit-email-field-1'));
+    // Test email field with 'blur' event listener.
+    $email_field1->setValue('user@example.com');
+    $email_field1->focus();
+    $this->assertSession()->assertWaitOnAjaxRequest();
+    $has_focus_id = $this->getSession()->evaluateScript('document.activeElement.id');
+    $this->assertEquals('edit-email-field-1', $has_focus_id);
+  }
+
+  /**
+   * Tests URLs that are also a JS object property are not mistakenly trusted.
+   */
+  public function testPropertyUrl(): void {
+    $this->drupalGet('ajax-test/property-link');
+    $this->clickLink('Ajax constructor');
+
+    // The AJAX request should fail because the URL is not trusted.
+    $this->failOnJavascriptConsoleErrors = FALSE;
+    $this->assertSession()
+      ->statusMessageContainsAfterWait('Something went wrong. Try again later.', 'error');
+
+    // This is needed to avoid an unfinished AJAX request error from tearDown()
+    // because this test intentionally does not complete all AJAX requests.
+    $this->getSession()->executeScript("delete window.drupalActiveXhrCount");
   }
 
 }

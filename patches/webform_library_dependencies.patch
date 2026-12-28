@@ -1,0 +1,166 @@
+diff --git a/modules/webform_share/webform_share.libraries.yml b/modules/webform_share/webform_share.libraries.yml
+index 63d43c09a..218a75e9d 100644
+--- a/modules/webform_share/webform_share.libraries.yml
++++ b/modules/webform_share/webform_share.libraries.yml
+@@ -5,6 +5,7 @@ webform_share.admin:
+   js:
+     js/webform_share.admin.js: {}
+   dependencies:
++    - core/once
+     - core/jquery
+     - core/drupal.announce
+ 
+diff --git a/modules/webform_ui/webform_ui.libraries.yml b/modules/webform_ui/webform_ui.libraries.yml
+index f8443abf4..41f58a355 100644
+--- a/modules/webform_ui/webform_ui.libraries.yml
++++ b/modules/webform_ui/webform_ui.libraries.yml
+@@ -4,3 +4,8 @@ webform_ui:
+       css/webform_ui.module.css: {}
+   js:
+     js/webform_ui.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
++    - core/drupalSettings
+diff --git a/webform.libraries.yml b/webform.libraries.yml
+index ac30e45f2..a5c84142c 100644
+--- a/webform.libraries.yml
++++ b/webform.libraries.yml
+@@ -21,6 +21,7 @@ webform.filter:
+   js:
+     js/webform.filter.js: {}
+   dependencies:
++    - core/once
+     - core/jquery
+     - core/drupal
+     - core/drupal.announce
+@@ -134,6 +135,9 @@ webform.announce:
+ webform.behaviors:
+   js:
+     js/webform.behaviors.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
+ 
+ # Block.
+ 
+@@ -173,6 +177,7 @@ webform.contextual:
+   js:
+     js/webform.contextual.js: {}
+   dependencies:
++    - core/drupal
+     - core/jquery
+     - core/once
+ 
+@@ -200,6 +205,10 @@ webform.help:
+       css/webform.help.css: {}
+   js:
+     js/webform.help.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+ 
+ webform.help.support:
+   css:
+@@ -472,6 +481,9 @@ webform.element.codemirror:
+   js:
+     js/webform.element.codemirror.js: { weight: -1 }
+   dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+     - core/tabbable
+ 
+ webform.element.codemirror.text:
+@@ -677,6 +689,9 @@ webform.element.likert:
+   css:
+     component:
+       css/webform.element.likert.css: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
+ 
+ webform.element.managed_file:
+   css:
+@@ -717,6 +732,10 @@ webform.element.multiple:
+       css/webform.element.multiple.css: {}
+   js:
+     js/webform.element.multiple.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+ 
+ webform.element.options:
+   css:
+@@ -724,6 +743,9 @@ webform.element.options:
+       css/webform.element.options.css: {}
+   js:
+     js/webform.element.options.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
+ 
+ webform.element.options.admin:
+   css:
+@@ -753,6 +775,10 @@ webform.element.range:
+       css/webform.element.range.css: {}
+   js:
+     js/webform.element.range.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+ 
+ webform.element.rating:
+   css:
+@@ -761,6 +787,8 @@ webform.element.rating:
+   js:
+     js/webform.element.rating.js: {}
+   dependencies:
++    - core/drupal
++    - core/once
+     - webform/libraries.jquery.rateit
+ 
+ webform.element.roles:
+@@ -803,6 +831,8 @@ webform.element.signature:
+   js:
+     js/webform.element.signature.js: {}
+   dependencies:
++    - core/jquery
++    - core/once
+     - core/drupal
+     - core/drupal.debounce
+     - webform/libraries.signature_pad
+@@ -851,6 +881,10 @@ webform.element.text_format:
+       css/webform.element.text_format.css: {}
+   js:
+     js/webform.element.text_format.js: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+ 
+ webform.element.table:
+   css:
+@@ -863,6 +897,10 @@ webform.element.tableselect:
+   css:
+     component:
+       css/webform.element.tableselect.css: {}
++  dependencies:
++    - core/drupal
++    - core/jquery
++    - core/once
+ 
+ webform.element.tableselect_sort:
+   css:
+@@ -873,6 +911,7 @@ webform.element.time:
+   js:
+     js/webform.element.time.js: {}
+   dependencies:
++    - core/once
+     - core/drupal
+     - webform/libraries.jquery.timepicker
+ 

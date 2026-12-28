@@ -17,7 +17,7 @@ trait DependencySerializationTrait {
    * @var array
    */
   // phpcs:ignore Drupal.Classes.PropertyDeclaration, Drupal.NamingConventions.ValidVariableName.LowerCamelName
-  protected array $_serviceIds = [];
+  protected $_serviceIds = [];
 
   /**
    * An array of entity type IDs keyed by the property name of their storages.
@@ -25,13 +25,31 @@ trait DependencySerializationTrait {
    * @var array
    */
   // phpcs:ignore Drupal.Classes.PropertyDeclaration, Drupal.NamingConventions.ValidVariableName.LowerCamelName
-  protected array $_entityStorages = [];
+  protected $_entityStorages = [];
 
   /**
    * {@inheritdoc}
    */
-  public function __sleep() {
-    $vars = get_object_vars($this);
+  public function __sleep(): array {
+    // Collect the same properties as get_object_vars($this) would, except
+    // virtual properties. Those only have hooks, no stored value, so
+    // serialize() can't store them. get_object_vars() would also run their get
+    // hooks, which can be expensive, like loading a referenced entity.
+    // get_mangled_object_vars() leaves virtual properties out and runs no
+    // hooks. It marks protected properties with "\0*\0" and private ones with
+    // "\0ClassName\0". Turn those back into plain names, and like
+    // get_object_vars() in this scope, only keep private properties of the
+    // class that uses this trait.
+    $vars = [];
+    foreach (get_mangled_object_vars($this) as $key => $value) {
+      if (str_starts_with($key, "\0")) {
+        [, $scope, $key] = explode("\0", $key, 3);
+        if ($scope !== '*' && $scope !== self::class) {
+          continue;
+        }
+      }
+      $vars[$key] = $value;
+    }
     try {
       $container = \Drupal::getContainer();
       $reverse_container = $container->get(ReverseContainer::class);
@@ -53,14 +71,14 @@ trait DependencySerializationTrait {
         }
         elseif ($service_id = $reverse_container->getId($value)) {
           // If a class member was instantiated by the dependency injection
-          // container, only store its ID so it can be used to get a fresh object
-          // on unserialization.
+          // container, only store its ID so it can be used to get a fresh
+          // object on unserialization.
           $this->_serviceIds[$key] = $service_id;
           unset($vars[$key]);
         }
       }
     }
-    catch (ContainerNotInitializedException $e) {
+    catch (ContainerNotInitializedException) {
       // No container, no problem.
     }
 
@@ -70,8 +88,7 @@ trait DependencySerializationTrait {
   /**
    * {@inheritdoc}
    */
-  #[\ReturnTypeWillChange]
-  public function __wakeup() {
+  public function __wakeup(): void {
     // Avoid trying to wakeup if there's nothing to do.
     if (empty($this->_serviceIds) && empty($this->_entityStorages)) {
       return;

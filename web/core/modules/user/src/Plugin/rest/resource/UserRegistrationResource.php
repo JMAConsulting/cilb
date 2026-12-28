@@ -12,6 +12,7 @@ use Drupal\rest\Plugin\ResourceBase;
 use Drupal\rest\Plugin\rest\resource\EntityResourceAccessTrait;
 use Drupal\rest\Plugin\rest\resource\EntityResourceValidationTrait;
 use Drupal\user\Entity\User;
+use Drupal\user\NotificationHandler;
 use Drupal\user\UserInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -36,56 +37,26 @@ class UserRegistrationResource extends ResourceBase {
   use EntityResourceAccessTrait;
 
   /**
-   * User settings config instance.
-   *
-   * @var \Drupal\Core\Config\ImmutableConfig
+   * The user notification handler.
    */
-  protected $userSettings;
+  protected NotificationHandler $notificationHandler;
 
-  /**
-   * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
-   */
-  protected $currentUser;
-
-  /**
-   * The password generator.
-   *
-   * @var \Drupal\Core\Password\PasswordGeneratorInterface
-   */
-  protected $passwordGenerator;
-
-  /**
-   * Constructs a new UserRegistrationResource instance.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin ID for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param array $serializer_formats
-   *   The available serialization formats.
-   * @param \Psr\Log\LoggerInterface $logger
-   *   A logger instance.
-   * @param \Drupal\Core\Config\ImmutableConfig $user_settings
-   *   A user settings config instance.
-   * @param \Drupal\Core\Session\AccountInterface $current_user
-   *   The current user.
-   * @param \Drupal\Core\Password\PasswordGeneratorInterface|null $password_generator
-   *   The password generator.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, array $serializer_formats, LoggerInterface $logger, ImmutableConfig $user_settings, AccountInterface $current_user, ?PasswordGeneratorInterface $password_generator = NULL) {
-    if (is_null($password_generator)) {
-      @trigger_error('Calling ' . __METHOD__ . '() without the $password_generator argument is deprecated in drupal:10.3.0 and will be required in drupal:11.0.0. See https://www.drupal.org/node/3405799', E_USER_DEPRECATED);
-      $password_generator = \Drupal::service('password_generator');
-    }
-
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    array $serializer_formats,
+    LoggerInterface $logger,
+    protected ImmutableConfig $userSettings,
+    protected AccountInterface $currentUser,
+    protected PasswordGeneratorInterface $passwordGenerator,
+    ?NotificationHandler $notification_handler = NULL,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $serializer_formats, $logger);
-    $this->userSettings = $user_settings;
-    $this->currentUser = $current_user;
-    $this->passwordGenerator = $password_generator;
+    if ($notification_handler === NULL) {
+      @trigger_error('Calling ' . __CLASS__ . ' constructor without the $notificationHandler argument is deprecated in drupal:11.5.0 and it will be required in drupal:12.0.0. See https://www.drupal.org/node/3539363', E_USER_DEPRECATED);
+    }
+    $this->notificationHandler = $notification_handler ?? \Drupal::service(NotificationHandler::class);
   }
 
   /**
@@ -100,7 +71,8 @@ class UserRegistrationResource extends ResourceBase {
       $container->get('logger.factory')->get('rest'),
       $container->get('config.factory')->get('user.settings'),
       $container->get('current_user'),
-      $container->get('password_generator')
+      $container->get('password_generator'),
+      $container->get(NotificationHandler::class),
     );
   }
 
@@ -199,14 +171,12 @@ class UserRegistrationResource extends ResourceBase {
     $approval_settings = $this->userSettings->get('register');
     // No email verification is required. Activating the user.
     if ($approval_settings == UserInterface::REGISTER_VISITORS) {
-      if ($this->userSettings->get('verify_mail')) {
-        // No administrator approval required.
-        _user_mail_notify('register_no_approval_required', $account);
-      }
+      // No administrator approval required.
+      $this->notificationHandler->sendRegisterNoApprovalRequired($account);
     }
     // Administrator approval required.
     elseif ($approval_settings == UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL) {
-      _user_mail_notify('register_pending_approval', $account);
+      $this->notificationHandler->sendRegisterPendingApproval($account);
     }
   }
 

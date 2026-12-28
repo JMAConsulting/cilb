@@ -25,25 +25,15 @@ abstract class AbstractSurrogate implements SurrogateInterface
 {
     private const MAX_DEPTH = 15;
 
-    protected $contentTypes;
-
-    /**
-     * @deprecated since Symfony 6.3
-     */
-    protected $phpEscapeMap = [
-        ['<?', '<%', '<s', '<S'],
-        ['<?php echo "<?"; ?>', '<?php echo "<%"; ?>', '<?php echo "<s"; ?>', '<?php echo "<S"; ?>'],
-    ];
-
     private int $depth = 0;
 
     /**
      * @param array $contentTypes An array of content-type that should be parsed for Surrogate information
      *                            (default: text/html, text/xml, application/xhtml+xml, and application/xml)
      */
-    public function __construct(array $contentTypes = ['text/html', 'text/xml', 'application/xhtml+xml', 'application/xml'])
-    {
-        $this->contentTypes = $contentTypes;
+    public function __construct(
+        protected array $contentTypes = ['text/html', 'text/xml', 'application/xhtml+xml', 'application/xml'],
+    ) {
     }
 
     /**
@@ -63,10 +53,7 @@ abstract class AbstractSurrogate implements SurrogateInterface
         return str_contains($value, \sprintf('%s/1.0', strtoupper($this->getName())));
     }
 
-    /**
-     * @return void
-     */
-    public function addSurrogateCapability(Request $request)
+    public function addSurrogateCapability(Request $request): void
     {
         $current = $request->headers->get('Surrogate-Capability');
         $new = \sprintf('symfony="%s/1.0"', strtoupper($this->getName()));
@@ -102,7 +89,7 @@ abstract class AbstractSurrogate implements SurrogateInterface
         }
 
         // an empty content keeps the sub-request from reading the body of the main request from php://input
-        $subRequest = Request::create($uri, Request::METHOD_GET, [], $request->cookies->all(), [], $server, '');
+        $subRequest = Request::create($uri, 'GET', [], $request->cookies->all(), [], $server, '');
 
         try {
             if (self::MAX_DEPTH <= $this->depth) {
@@ -137,10 +124,8 @@ abstract class AbstractSurrogate implements SurrogateInterface
 
     /**
      * Remove the Surrogate from the Surrogate-Control header.
-     *
-     * @return void
      */
-    protected function removeFromControl(Response $response)
+    protected function removeFromControl(Response $response): void
     {
         if (!$response->headers->has('Surrogate-Control')) {
             return;

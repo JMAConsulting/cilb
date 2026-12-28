@@ -61,11 +61,15 @@ module:
   redirect_after_login: 0
   registration_role: 0
   search: 0
+  search_help: 0
+  search_node: 0
+  search_user: 0
   shortcut: 0
   smtp: 0
   system: 0
   taxonomy: 0
   text: 0
+  text_with_summary: 0
   token: 0
   toolbar: 0
   update: 0

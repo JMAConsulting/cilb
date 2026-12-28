@@ -92,12 +92,12 @@ class AccessManager implements AccessManagerInterface {
       $route_match = new RouteMatch($route_name, $route, $upcasted_parameters, $parameters);
       return $this->check($route_match, $account, NULL, $return_as_object);
     }
-    catch (RouteNotFoundException $e) {
+    catch (RouteNotFoundException) {
       // Cacheable until extensions change.
       $result = AccessResult::forbidden()->addCacheTags(['config:core.extension']);
       return $return_as_object ? $result : $result->isAllowed();
     }
-    catch (ParamNotConvertedException $e) {
+    catch (ParamNotConvertedException) {
       // Uncacheable because conversion of the parameter may not have been
       // possible due to dynamic circumstances.
       $result = AccessResult::forbidden()->setCacheMaxAge(0);
@@ -134,6 +134,13 @@ class AccessManager implements AccessManagerInterface {
       $result = AccessResult::allowed();
       foreach ($checks as $service_id) {
         $result = $result->andIf($this->performCheck($service_id, $arguments_resolver));
+        // Stop as soon as the first non-allowed check is encountered. Neutral
+        // or forbidden results will always deny access in the end, so there is
+        // no need to run any extra code or add any extra cacheability after we
+        // know the route will be inaccessible.
+        if (!$result->isAllowed()) {
+          break;
+        }
       }
     }
     return $return_as_object ? $result : $result->isAllowed();

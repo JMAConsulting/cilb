@@ -8,12 +8,15 @@ use Drupal\block\Entity\Block;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
+use Drupal\jsonapi\JsonApiSpec;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * JSON:API integration test for the "Block" config entity type.
- *
- * @group jsonapi
  */
+#[Group('jsonapi')]
+#[RunTestsInSeparateProcesses]
 class BlockTest extends ConfigEntityResourceTestBase {
 
   /**
@@ -46,7 +49,7 @@ class BlockTest extends ConfigEntityResourceTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUpAuthorization($method) {
+  protected function setUpAuthorization($method): void {
     switch ($method) {
       case 'GET':
         $this->entity->setVisibilityConfig('user_role', [])->save();
@@ -97,16 +100,16 @@ class BlockTest extends ConfigEntityResourceTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getExpectedDocument() {
+  protected function getExpectedDocument(): array {
     $self_url = Url::fromUri('base:/jsonapi/block/block/' . $this->entity->uuid())->setAbsolute()->toString(TRUE)->getGeneratedUrl();
     return [
       'jsonapi' => [
         'meta' => [
           'links' => [
-            'self' => ['href' => 'http://jsonapi.org/format/1.0/'],
+            'self' => ['href' => JsonApiSpec::SUPPORTED_SPECIFICATION_PERMALINK],
           ],
         ],
-        'version' => '1.0',
+        'version' => JsonApiSpec::SUPPORTED_SPECIFICATION_VERSION,
       ],
       'links' => [
         'self' => ['href' => $self_url],
@@ -118,7 +121,7 @@ class BlockTest extends ConfigEntityResourceTestBase {
           'self' => ['href' => $self_url],
         ],
         'attributes' => [
-          'weight' => NULL,
+          'weight' => 0,
           'langcode' => 'en',
           'status' => TRUE,
           'dependencies' => [
@@ -146,7 +149,7 @@ class BlockTest extends ConfigEntityResourceTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getPostDocument() {
+  protected function getPostDocument(): array {
     // @todo Update once https://www.drupal.org/node/2300677 is fixed.
     return [];
   }
@@ -172,11 +175,11 @@ class BlockTest extends ConfigEntityResourceTestBase {
     return parent::getExpectedUnauthorizedAccessCacheability()
       ->setCacheTags([
         '4xx-response',
-        'config:block.block.llama',
+        'config:block_list',
         'http_response',
         'user:2',
       ])
-      ->setCacheContexts(['url.query_args', 'url.site', 'user.roles']);
+      ->setCacheContexts(['url.query_args', 'url.site', 'user.permissions', 'user.roles']);
   }
 
   /**
@@ -189,14 +192,7 @@ class BlockTest extends ConfigEntityResourceTestBase {
     // The response always varies by permissions, because config entity
     // collection queries are restricted to the entities the user may view.
     // @see \Drupal\jsonapi\Access\TemporaryQueryGuard::applyAccessControls()
-    $cacheability = parent::getExpectedCollectionCacheability($account, $collection, $sparse_fieldset, $filtered)
-      ->addCacheContexts(['user.permissions']);
-    // View access is checked on every block, including the ones filtered out,
-    // and that access depends on the block.
-    foreach (Block::loadMultiple() as $block) {
-      $cacheability->addCacheTags($block->getCacheTags());
-    }
-    return $cacheability;
+    return parent::getExpectedCollectionCacheability($account, $collection, $sparse_fieldset, $filtered);
   }
 
 }

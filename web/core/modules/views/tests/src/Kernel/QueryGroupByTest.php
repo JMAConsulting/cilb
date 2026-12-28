@@ -8,13 +8,17 @@ use Drupal\entity_test\Entity\EntityTestMul;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\views\Plugin\views\query\Sql;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests aggregate functionality of views, for example count.
- *
- * @group views
  */
+#[Group('views')]
+#[RunTestsInSeparateProcesses]
 class QueryGroupByTest extends ViewsKernelTestBase {
 
   /**
@@ -36,9 +40,7 @@ class QueryGroupByTest extends ViewsKernelTestBase {
    */
   protected static $modules = [
     'entity_test',
-    'system',
     'field',
-    'user',
     'language',
   ];
 
@@ -107,7 +109,7 @@ class QueryGroupByTest extends ViewsKernelTestBase {
    * @param array $values
    *   The expected views result.
    */
-  public function groupByTestHelper($aggregation_function, $values) {
+  public function groupByTestHelper($aggregation_function, $values): void {
     $this->setupTestEntities();
 
     $view = Views::getView('test_group_by_count');
@@ -131,14 +133,14 @@ class QueryGroupByTest extends ViewsKernelTestBase {
       $results[$item->entity_test_name] = $item->id;
     }
     $aggregation_function ??= 'NULL';
-    $this->assertEquals($values[0], $results['name1'], "Aggregation with $aggregation_function and groupby name: name1 returned the expected amount of results");
-    $this->assertEquals($values[1], $results['name2'], "Aggregation with $aggregation_function and groupby name: name2 returned the expected amount of results");
+    $this->assertEquals($values[0], $results['name1'], "Aggregation with $aggregation_function and group by name: name1 returned the expected amount of results");
+    $this->assertEquals($values[1], $results['name2'], "Aggregation with $aggregation_function and group by name: name2 returned the expected amount of results");
   }
 
   /**
    * Helper method that creates some test entities.
    */
-  protected function setupTestEntities() {
+  protected function setupTestEntities(): void {
     // Create 4 entities with name1 and 3 entities with name2.
     $entity_1 = [
       'name' => 'name1',
@@ -200,7 +202,7 @@ class QueryGroupByTest extends ViewsKernelTestBase {
   }
 
   /**
-   * Tests groupby with filters.
+   * Tests group by with filters.
    */
   public function testGroupByCountOnlyFilters(): void {
     // Check if GROUP BY and HAVING are included when a view
@@ -314,7 +316,70 @@ class QueryGroupByTest extends ViewsKernelTestBase {
   }
 
   /**
-   * Tests groupby with a non-existent field on some bundle.
+   * Tests aggregate functions on a configurable field.
+   *
+   * @param string $group_type
+   *   The aggregation function.
+   * @param int $expected
+   *   The expected aggregated value.
+   * @param string $additional_function
+   *   The expected function applied to the additional fields.
+   */
+  #[DataProvider('providerAggregateConfigurableField')]
+  public function testAggregateConfigurableField(string $group_type, int $expected, string $additional_function): void {
+    FieldStorageConfig::create([
+      'type' => 'integer',
+      'field_name' => 'field_test',
+      'cardinality' => 4,
+      'entity_type' => 'entity_test_mul',
+    ])->save();
+    FieldConfig::create([
+      'field_name' => 'field_test',
+      'entity_type' => 'entity_test_mul',
+      'bundle' => 'entity_test_mul',
+    ])->save();
+
+    EntityTestMul::create(['field_test' => [1, 3]])->save();
+    EntityTestMul::create(['field_test' => [1, 3]])->save();
+
+    $view = Views::getView('test_group_by_count_multicardinality');
+    $view->setDisplay();
+    $display = $view->displayHandlers->get('default');
+    unset($display->options['fields']['id']);
+    $display->options['sorts'] = [];
+    $display->options['fields']['field_test']['group_type'] = $group_type;
+    $this->executeView($view);
+
+    $this->assertCount(1, $view->result);
+    // PostgreSQL returns the average as a numeric with trailing zeros.
+    $this->assertEquals($expected, (float) (string) $view->getStyle()->getField(0, 'field_test'));
+    // The value column keeps the selected aggregate function. Additional fields
+    // use MIN() for counts and numeric-only functions, preserving column values
+    // and avoiding PostgreSQL errors on string columns such as langcode.
+    $aliases = $view->field['field_test']->aliases;
+    assert($view->query instanceof Sql);
+    $this->assertSame($group_type, $view->query->fields[$aliases['field_test_value']]['function']);
+    foreach (['delta', 'langcode', 'bundle'] as $additional_field) {
+      $this->assertSame($additional_function, $view->query->fields[$aliases[$additional_field]]['function']);
+    }
+  }
+
+  /**
+   * Data provider for testAggregateConfigurableField().
+   */
+  public static function providerAggregateConfigurableField(): array {
+    return [
+      'count' => ['count', 4, 'min'],
+      'count distinct' => ['count_distinct', 2, 'min'],
+      'sum' => ['sum', 8, 'min'],
+      'average' => ['avg', 2, 'min'],
+      'minimum' => ['min', 1, 'min'],
+      'maximum' => ['max', 3, 'max'],
+    ];
+  }
+
+  /**
+   * Tests group by with a non-existent field on some bundle.
    */
   public function testGroupByWithFieldsNotExistingOnBundle(): void {
     $field_storage = FieldStorageConfig::create([

@@ -1,0 +1,26 @@
+diff --git a/src/Plugin/WebformHandler/AuthorizeNetHandler.php b/src/Plugin/WebformHandler/AuthorizeNetHandler.php
+index 93d2f89e0..5036780f6 100644
+--- a/src/Plugin/WebformHandler/AuthorizeNetHandler.php
++++ b/src/Plugin/WebformHandler/AuthorizeNetHandler.php
+@@ -492,7 +492,7 @@ protected function authorizeNetPost($webform_state, WebformSubmissionInterface $
+         }
+       }
+       catch (\Exception $e) {
+-        watchdog_exception('webform_authorizenet', $e);
++        \Drupal\Core\Utility\Error::logException(\Drupal::logger('webform_authorizenet'), $e);
+       }
+     }
+   }
+diff --git a/webform_authorizenet.info.yml b/webform_authorizenet.info.yml
+index 9d260303d..f83f07da4 100644
+--- a/webform_authorizenet.info.yml
++++ b/webform_authorizenet.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Webform Authorize.Net'
+ type: module
+ description: 'Provides a handler and integration to make payments using Authorize.Net. Utilizes Accept Hosted, a mobile-optimized payment form hosted by Authorize.net.'
+-core_version_requirement: ^9.4 || ^10
++core_version_requirement: ^10.1 || ^11
+ package: 'Webform'
+ dependencies:
+   - webform:webform

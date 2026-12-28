@@ -77,6 +77,14 @@ class PsrHttpFactory implements HttpMessageFactoryInterface
             $symfonyRequest->server->all()
         );
 
+        if (preg_match('{^HTTP/(\d++(?:\.\d++)?)$}D', $symfonyRequest->getProtocolVersion() ?? '', $m)) {
+            try {
+                $request = $request->withProtocolVersion($m[1]);
+            } catch (\InvalidArgumentException) {
+                // keep the default version of implementations that reject this one
+            }
+        }
+
         foreach ($symfonyRequest->headers->all() as $name => $value) {
             try {
                 $request = $request->withHeader($name, $value);
@@ -86,12 +94,7 @@ class PsrHttpFactory implements HttpMessageFactoryInterface
         }
 
         $body = $this->streamFactory->createStreamFromResource($symfonyRequest->getContent(true));
-
-        if (method_exists(Request::class, 'getContentTypeFormat')) {
-            $format = $symfonyRequest->getContentTypeFormat();
-        } else {
-            $format = $symfonyRequest->getContentType();
-        }
+        $format = $symfonyRequest->getContentTypeFormat();
 
         if ('json' === $format) {
             $parsedBody = json_decode($symfonyRequest->getContent(), true, 512, \JSON_BIGINT_AS_STRING);
@@ -173,8 +176,11 @@ class PsrHttpFactory implements HttpMessageFactoryInterface
                     return '';
                 }, 1);
 
-                $symfonyResponse->sendContent();
-                ob_end_clean();
+                try {
+                    $symfonyResponse->sendContent();
+                } finally {
+                    ob_end_clean();
+                }
             } else {
                 $stream->write($symfonyResponse->getContent());
             }
@@ -184,7 +190,7 @@ class PsrHttpFactory implements HttpMessageFactoryInterface
 
         $headers = $symfonyResponse->headers->all();
         $cookies = $symfonyResponse->headers->getCookies();
-        if (!empty($cookies)) {
+        if ($cookies) {
             $headers['Set-Cookie'] = [];
 
             foreach ($cookies as $cookie) {
@@ -201,8 +207,7 @@ class PsrHttpFactory implements HttpMessageFactoryInterface
         }
 
         $protocolVersion = $symfonyResponse->getProtocolVersion();
-        $response = $response->withProtocolVersion($protocolVersion);
 
-        return $response;
+        return $response->withProtocolVersion($protocolVersion);
     }
 }

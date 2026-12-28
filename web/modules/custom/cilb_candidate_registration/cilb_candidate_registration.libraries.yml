@@ -11,5 +11,6 @@ exam_selection:
   js:
     js/examSelection.js: {}
   dependencies:
+    - core/drupal
     - core/jquery
     - core/drupalSettings

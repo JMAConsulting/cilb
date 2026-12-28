@@ -30,7 +30,7 @@ class DatabaseBackend implements CacheBackendInterface {
   const DEFAULT_MAX_ROWS = 5000;
 
   /**
-   * -1 means infinite allows numbers of rows for the cache backend.
+   * Indicates that an infinite number of rows is allowed for the cache backend.
    */
   const MAXIMUM_NONE = -1;
 
@@ -42,9 +42,9 @@ class DatabaseBackend implements CacheBackendInterface {
   /**
    * The maximum number of rows that this cache bin table is allowed to store.
    *
-   * @see ::MAXIMUM_NONE
-   *
    * @var int
+   *
+   * @see ::MAXIMUM_NONE
    */
   protected $maxRows;
 
@@ -89,8 +89,8 @@ class DatabaseBackend implements CacheBackendInterface {
     Connection $connection,
     CacheTagsChecksumInterface $checksum_provider,
     $bin,
-    protected ObjectAwareSerializationInterface|int|string|null $serializer = NULL,
-    protected TimeInterface|int|string|null $time = NULL,
+    protected ObjectAwareSerializationInterface $serializer,
+    protected TimeInterface $time,
     $max_rows = NULL,
   ) {
     // All cache tables should be prefixed with 'cache_'.
@@ -99,22 +99,6 @@ class DatabaseBackend implements CacheBackendInterface {
     $this->bin = $bin;
     $this->connection = $connection;
     $this->checksumProvider = $checksum_provider;
-    if (is_int($this->serializer) || is_string($this->serializer)) {
-      @trigger_error('Calling ' . __METHOD__ . ' with the $max_rows as 3rd argument is deprecated in drupal:10.3.0 and it will be the 4th argument in drupal:11.0.0. See https://www.drupal.org/node/3014684', E_USER_DEPRECATED);
-      $max_rows = $this->serializer;
-      $this->serializer = \Drupal::service('serialization.phpserialize');
-    }
-    elseif ($this->serializer === NULL) {
-      @trigger_error('Calling ' . __METHOD__ . ' without the $serializer argument is deprecated in drupal:10.3.0 and it will be required in drupal:11.0.0. See https://www.drupal.org/node/3014684', E_USER_DEPRECATED);
-      $this->serializer = \Drupal::service('serialization.phpserialize');
-    }
-    if (!$this->time instanceof TimeInterface) {
-      @trigger_error('Calling ' . __METHOD__ . '() without the $time argument is deprecated in drupal:10.3.0 and it will be the 5th argument in drupal:11.0.0. See https://www.drupal.org/node/3387233', E_USER_DEPRECATED);
-      if (is_int($time) || is_string($time)) {
-        $max_rows = $time;
-      }
-      $this->time = \Drupal::service(TimeInterface::class);
-    }
     $this->maxRows = $max_rows ?? static::DEFAULT_MAX_ROWS;
   }
 
@@ -144,10 +128,22 @@ class DatabaseBackend implements CacheBackendInterface {
     // ::select() is a much smaller proportion of the request.
     $result = [];
     try {
-      $result = $this->connection->query('SELECT [cid], [data], [created], [expire], [serialized], [tags], [checksum] FROM {' . $this->connection->escapeTable($this->bin) . '} WHERE [cid] IN ( :cids[] ) ORDER BY [cid]', [':cids[]' => array_keys($cid_mapping)]);
+      $result = $this->connection->query('SELECT [cid], [data], [created], [expire], [serialized], [tags], [checksum] FROM {' . $this->connection->escapeTable($this->bin) . '} WHERE [cid] IN ( :cids[] ) ORDER BY [cid]', [':cids[]' => array_keys($cid_mapping)])->fetchAll();
     }
-    catch (\Exception $e) {
+    catch (\Exception) {
       // Nothing to do.
+    }
+    // Before checking the validity of each item individually, register the
+    // cache tags for all returned cache items for preloading, this allows the
+    // cache tag service to optimize cache tag lookups.
+    if ($this->checksumProvider instanceof CacheTagsChecksumPreloadInterface) {
+      $tags_for_preload = [];
+      foreach ($result as $item) {
+        if ($item->tags) {
+          $tags_for_preload[] = explode(' ', $item->tags);
+        }
+      }
+      $this->checksumProvider->registerCacheTagsForPreload(array_merge(...$tags_for_preload));
     }
     $cache = [];
     foreach ($result as $item) {
@@ -221,21 +217,16 @@ class DatabaseBackend implements CacheBackendInterface {
    * {@inheritdoc}
    */
   public function setMultiple(array $items) {
-    $try_again = FALSE;
     try {
-      // The bin might not yet exist.
+      // The bin table can be missing.
       $this->doSetMultiple($items);
     }
-    catch (\Exception $e) {
-      // If there was an exception, try to create the bins.
-      if (!$try_again = $this->ensureBinExists()) {
-        // If the exception happened for other reason than the missing bin
-        // table, propagate the exception.
-        throw $e;
-      }
-    }
-    // Now that the bin has been created, try again if necessary.
-    if ($try_again) {
+    catch (\Exception) {
+      // If the query fails, make the bin table and do the query again. It is
+      // possible that another process made the table after the query failed.
+      // If the query fails for a different cause, it fails again and the
+      // exception goes to the caller.
+      $this->ensureBinExists();
       $this->doSetMultiple($items);
     }
   }
@@ -326,20 +317,32 @@ class DatabaseBackend implements CacheBackendInterface {
   public function deleteMultiple(array $cids) {
     $cids = array_values(array_map([$this, 'normalizeCid'], $cids));
     try {
-      // Delete in chunks when a large array is passed.
-      foreach (array_chunk($cids, 1000) as $cids_chunk) {
-        $this->connection->delete($this->bin)
-          ->condition('cid', $cids_chunk, 'IN')
-          ->execute();
+      $this->doDeleteMultiple($cids);
+    }
+    catch (\Exception) {
+      // Make the cache table. The new table is empty. During core
+      // installation, it is possible to clear a cache table before items are
+      // in it, for example {cache_render} and {cache_data}. If the table is
+      // already there, it is possible that another process made it after the
+      // query failed. In this condition, do the query again.
+      if (!$this->ensureBinExists()) {
+        $this->doDeleteMultiple($cids);
       }
     }
-    catch (\Exception $e) {
-      // Create the cache table, which will be empty. This fixes cases during
-      // core install where a cache table is cleared before it is set
-      // with {cache_render} and {cache_data}.
-      if (!$this->ensureBinExists()) {
-        $this->catchException($e);
-      }
+  }
+
+  /**
+   * Deletes items from the cache bin table.
+   *
+   * @param string[] $cids
+   *   An array of normalized cache IDs.
+   */
+  protected function doDeleteMultiple(array $cids): void {
+    // Delete the items in groups of 1000. This keeps each query small.
+    foreach (array_chunk($cids, 1000) as $cids_chunk) {
+      $this->connection->delete($this->bin)
+        ->condition('cid', $cids_chunk, 'IN')
+        ->execute();
     }
   }
 
@@ -350,12 +353,14 @@ class DatabaseBackend implements CacheBackendInterface {
     try {
       $this->connection->truncate($this->bin)->execute();
     }
-    catch (\Exception $e) {
-      // Create the cache table, which will be empty. This fixes cases during
-      // core install where a cache table is cleared before it is set
-      // with {cache_render} and {cache_data}.
+    catch (\Exception) {
+      // Make the cache table. The new table is empty. During core
+      // installation, it is possible to clear a cache table before items are
+      // in it, for example {cache_render} and {cache_data}. If the table is
+      // already there, it is possible that another process made it after the
+      // query failed. In this condition, do the query again.
       if (!$this->ensureBinExists()) {
-        $this->catchException($e);
+        $this->connection->truncate($this->bin)->execute();
       }
     }
   }
@@ -373,17 +378,32 @@ class DatabaseBackend implements CacheBackendInterface {
   public function invalidateMultiple(array $cids) {
     $cids = array_values(array_map([$this, 'normalizeCid'], $cids));
     try {
-      // Update in chunks when a large array is passed.
-      $requestTime = $this->time->getRequestTime();
-      foreach (array_chunk($cids, 1000) as $cids_chunk) {
-        $this->connection->update($this->bin)
-          ->fields(['expire' => $requestTime - 1])
-          ->condition('cid', $cids_chunk, 'IN')
-          ->execute();
+      $this->doInvalidateMultiple($cids);
+    }
+    catch (\Exception) {
+      // If the table is missing, there are no items to invalidate. If the
+      // table is there, it is possible that another process made it after the
+      // query failed. In this condition, do the query again.
+      if ($this->connection->schema()->tableExists($this->bin)) {
+        $this->doInvalidateMultiple($cids);
       }
     }
-    catch (\Exception $e) {
-      $this->catchException($e);
+  }
+
+  /**
+   * Marks items in the cache bin table as invalid.
+   *
+   * @param string[] $cids
+   *   An array of normalized cache IDs.
+   */
+  protected function doInvalidateMultiple(array $cids): void {
+    // Update the items in groups of 1000. This keeps each query small.
+    $requestTime = $this->time->getRequestTime();
+    foreach (array_chunk($cids, 1000) as $cids_chunk) {
+      $this->connection->update($this->bin)
+        ->fields(['expire' => $requestTime - 1])
+        ->condition('cid', $cids_chunk, 'IN')
+        ->execute();
     }
   }
 
@@ -391,6 +411,7 @@ class DatabaseBackend implements CacheBackendInterface {
    * {@inheritdoc}
    */
   public function invalidateAll() {
+    @trigger_error("CacheBackendInterface::invalidateAll() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use CacheBackendInterface::deleteAll() or cache tag invalidation instead. See https://www.drupal.org/node/3500622", E_USER_DEPRECATED);
     try {
       $this->connection->update($this->bin)
         ->fields(['expire' => $this->time->getRequestTime() - 1])
@@ -427,7 +448,7 @@ class DatabaseBackend implements CacheBackendInterface {
         ->condition('expire', $this->time->getRequestTime(), '<')
         ->execute();
     }
-    catch (\Exception $e) {
+    catch (\Exception) {
       // If the table does not exist, it surely does not have garbage in it.
       // If the table exists, the next garbage collection will clean up.
       // There is nothing to do.
@@ -461,7 +482,7 @@ class DatabaseBackend implements CacheBackendInterface {
     // If another process has already created the cache table, attempting to
     // recreate it will throw an exception. In this case just catch the
     // exception and do nothing.
-    catch (DatabaseException $e) {
+    catch (DatabaseException) {
       return TRUE;
     }
     return FALSE;
@@ -474,7 +495,7 @@ class DatabaseBackend implements CacheBackendInterface {
    * yet the query failed, then the cache is stale and the exception needs to
    * propagate.
    *
-   * @param $e
+   * @param \Exception $e
    *   The exception.
    * @param string|null $table_name
    *   The table name. Defaults to $this->bin.
@@ -582,9 +603,10 @@ class DatabaseBackend implements CacheBackendInterface {
   }
 
   /**
-   * The maximum number of rows that this cache bin table is allowed to store.
+   * Gets the maximum number of rows for this cache bin table.
    *
    * @return int
+   *   The maximum number of rows that this cache bin table is allowed to store.
    */
   public function getMaxRows() {
     return $this->maxRows;

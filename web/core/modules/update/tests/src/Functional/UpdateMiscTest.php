@@ -6,12 +6,14 @@ namespace Drupal\Tests\update\Functional;
 
 use Drupal\Core\Url;
 use Drupal\Tests\Traits\Core\CronRunTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests general functionality of the Update module.
- *
- * @group update
+ * Tests general functionality of the Update Status module.
  */
+#[Group('update')]
+#[RunTestsInSeparateProcesses]
 class UpdateMiscTest extends UpdateTestBase {
 
   use CronRunTrait;
@@ -37,27 +39,11 @@ class UpdateMiscTest extends UpdateTestBase {
       ],
     ];
     $this->config('update_test.settings')->set('system_info', $setting)->save();
+    $this->drupalPlaceBlock('local_actions_block');
   }
 
   /**
-   * Checks that clearing the disk cache works.
-   */
-  public function testClearDiskCache(): void {
-    $directories = [
-      _update_manager_cache_directory(FALSE),
-      _update_manager_extract_directory(FALSE),
-    ];
-    // Check that update directories does not exists.
-    foreach ($directories as $directory) {
-      $this->assertDirectoryDoesNotExist($directory);
-    }
-
-    // Method must not fail if update directories do not exists.
-    update_clear_update_disk_cache();
-  }
-
-  /**
-   * Tests the Update Manager module when the update server returns 503 errors.
+   * Tests the Update Status module when the update server returns 503 errors.
    */
   public function testServiceUnavailable(): void {
     $admin_user = $this->drupalCreateUser([
@@ -67,7 +53,7 @@ class UpdateMiscTest extends UpdateTestBase {
     $this->refreshUpdateStatus([], '503-error');
     // Ensure that no "Warning: SimpleXMLElement..." parse errors are found.
     $this->assertSession()->pageTextNotContains('SimpleXMLElement');
-    $this->assertSession()->pageTextContainsOnce('Failed to get available update data for one project.');
+    $this->assertSession()->pageTextContainsOnce('Failed to get available update data for 1 project.');
   }
 
   /**
@@ -82,17 +68,17 @@ class UpdateMiscTest extends UpdateTestBase {
     ];
     $queue = \Drupal::queue('update_fetch_tasks');
     $this->assertEquals(0, $queue->numberOfItems(), 'Queue is empty');
-    update_create_fetch_task($project_a);
+    \Drupal::service('update.processor')->createFetchTask($project_a);
     $this->assertEquals(1, $queue->numberOfItems(), 'Queue contains one item');
-    update_create_fetch_task($project_b);
+    \Drupal::service('update.processor')->createFetchTask($project_b);
     $this->assertEquals(2, $queue->numberOfItems(), 'Queue contains two items');
     // Try to add a project again.
-    update_create_fetch_task($project_a);
+    \Drupal::service('update.processor')->createFetchTask($project_a);
     $this->assertEquals(2, $queue->numberOfItems(), 'Queue still contains two items');
 
     // Clear storage and try again.
-    update_storage_clear();
-    update_create_fetch_task($project_a);
+    \Drupal::service('update.manager')->reset();
+    \Drupal::service('update.processor')->createFetchTask($project_a);
     $this->assertEquals(2, $queue->numberOfItems(), 'Queue contains two items');
   }
 
@@ -117,7 +103,7 @@ class UpdateMiscTest extends UpdateTestBase {
     $this->drupalGet('admin/reports/updates');
     $this->clickLink('Check manually');
     $this->checkForMetaRefresh();
-    $this->assertSession()->pageTextContains('Checked available update data for one project.');
+    $this->assertSession()->pageTextContains('Checked available update data for 1 project.');
     $this->drupalGet('admin/modules');
     $this->assertSession()->pageTextNotContains('There are updates available for your version of Drupal.');
     $this->assertSession()->pageTextNotContains('There is a security update available for your version of Drupal.');
@@ -143,7 +129,7 @@ class UpdateMiscTest extends UpdateTestBase {
     $this->drupalGet('admin/reports/updates');
     $this->clickLink('Check manually');
     $this->checkForMetaRefresh();
-    $this->assertSession()->pageTextContains('Checked available update data for one project.');
+    $this->assertSession()->pageTextContains('Checked available update data for 1 project.');
     $this->drupalGet('admin/modules');
     $this->assertSession()->pageTextContains('There are updates available for your version of Drupal.');
     $this->assertSession()->pageTextNotContains('There is a security update available for your version of Drupal.');
@@ -178,7 +164,7 @@ class UpdateMiscTest extends UpdateTestBase {
     $this->drupalGet('admin/reports/updates');
     $this->clickLink('Check manually');
     $this->checkForMetaRefresh();
-    $this->assertSession()->pageTextContains('Checked available update data for one project.');
+    $this->assertSession()->pageTextContains('Checked available update data for 1 project.');
     $this->drupalGet('admin/modules');
     $this->assertSession()->pageTextNotContains('There are updates available for your version of Drupal.');
     $this->assertSession()->pageTextContains('There is a security update available for your version of Drupal.');
@@ -200,17 +186,30 @@ class UpdateMiscTest extends UpdateTestBase {
   }
 
   /**
-   * Checks that running cron updates the list of available updates.
+   * Checks that running cron updates the list and sends notifications.
    */
   public function testModulePageRunCron(): void {
     $this->config('update.settings')
       ->set('fetch.url', Url::fromRoute('update_test.update_test')->setAbsolute()->toString())
+      ->set('notification.emails', ['admin@example.com'])
       ->save();
-    $this->mockReleaseHistory(['drupal' => '8.0.0']);
+    $this->mockReleaseHistory(['drupal' => '8.0.1']);
 
     $this->cronRun();
     $this->drupalGet('admin/modules');
     $this->assertSession()->pageTextNotContains('No update information available.');
+
+    $captured_emails = \Drupal::state()->get('system.test_mail_collector', []);
+    $this->assertIsArray($captured_emails);
+    $emails = array_values(array_filter(
+      $captured_emails,
+      static fn (array $email): bool => ($email['id'] ?? NULL) === 'update_status_notify',
+    ));
+    $this->assertCount(1, $emails);
+    $this->assertSame('admin@example.com', $emails[0]['to']);
+    $this->assertStringContainsString('New release(s) available for', $emails[0]['subject']);
+    $body = is_array($emails[0]['body']) ? implode("\n", $emails[0]['body']) : $emails[0]['body'];
+    $this->assertStringContainsString('There are updates available for your version of Drupal.', $body);
   }
 
   /**

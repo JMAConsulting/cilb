@@ -42,31 +42,32 @@ use Symfony\Component\Routing\RequestContextAwareInterface;
  */
 class RouterListener implements EventSubscriberInterface
 {
-    private RequestMatcherInterface|UrlMatcherInterface $matcher;
     private RequestContext $context;
-    private ?LoggerInterface $logger;
-    private RequestStack $requestStack;
-    private ?string $projectDir;
-    private bool $debug;
-    private array $parentContexts = [];
+
+    /**
+     * @var \WeakMap<Request, RequestContext>
+     */
+    private \WeakMap $parentContexts;
 
     /**
      * @param RequestContext|null $context The RequestContext (can be null when $matcher implements RequestContextAwareInterface)
      *
      * @throws \InvalidArgumentException
      */
-    public function __construct(UrlMatcherInterface|RequestMatcherInterface $matcher, RequestStack $requestStack, ?RequestContext $context = null, ?LoggerInterface $logger = null, ?string $projectDir = null, bool $debug = true)
-    {
+    public function __construct(
+        private UrlMatcherInterface|RequestMatcherInterface $matcher,
+        private RequestStack $requestStack,
+        ?RequestContext $context = null,
+        private ?LoggerInterface $logger = null,
+        private ?string $projectDir = null,
+        private bool $debug = true,
+    ) {
         if (null === $context && !$matcher instanceof RequestContextAwareInterface) {
             throw new \InvalidArgumentException('You must either pass a RequestContext or the matcher must implement RequestContextAwareInterface.');
         }
 
-        $this->matcher = $matcher;
         $this->context = $context ?? $matcher->getContext();
-        $this->requestStack = $requestStack;
-        $this->logger = $logger;
-        $this->projectDir = $projectDir;
-        $this->debug = $debug;
+        $this->parentContexts = new \WeakMap();
     }
 
     private function setCurrentRequest(?Request $request): void
@@ -92,16 +93,16 @@ class RouterListener implements EventSubscriberInterface
             return;
         }
 
-        $id = spl_object_id($event->getRequest());
+        $request = $event->getRequest();
 
-        if (!isset($this->parentContexts[$id])) {
+        if (!isset($this->parentContexts[$request])) {
             return;
         }
 
         // The context of the parent is restored instead of being computed again:
         // while a sub-request runs, its trusted proxies also apply to the parent request
-        $parentContext = $this->parentContexts[$id];
-        unset($this->parentContexts[$id]);
+        $parentContext = $this->parentContexts[$request];
+        unset($this->parentContexts[$request]);
 
         $this->context
             ->setBaseUrl($parentContext->getBaseUrl())
@@ -119,7 +120,7 @@ class RouterListener implements EventSubscriberInterface
         $request = $event->getRequest();
 
         if (null !== $this->requestStack->getParentRequest()) {
-            $this->parentContexts[spl_object_id($request)] = clone $this->context;
+            $this->parentContexts[$request] = clone $this->context;
         }
 
         $this->setCurrentRequest($request);
@@ -145,7 +146,40 @@ class RouterListener implements EventSubscriberInterface
                 'method' => $request->getMethod(),
             ]);
 
-            $request->attributes->add($parameters);
+            $attributes = $parameters;
+            if ($mapping = $parameters['_route_mapping'] ?? false) {
+                unset($parameters['_route_mapping']);
+                $mappedAttributes = [];
+                $attributes = [];
+
+                foreach ($parameters as $parameter => $value) {
+                    if (!isset($mapping[$parameter])) {
+                        $attribute = $parameter;
+                    } elseif (\is_array($mapping[$parameter])) {
+                        [$attribute, $parameter] = $mapping[$parameter];
+                        $mappedAttributes[$attribute] = '';
+                    } else {
+                        $attribute = $mapping[$parameter];
+                    }
+
+                    if (!isset($mappedAttributes[$attribute])) {
+                        $attributes[$attribute] = $value;
+                        $mappedAttributes[$attribute] = $parameter;
+                    } elseif ('' !== $mappedAttributes[$attribute]) {
+                        $attributes[$attribute] = [
+                            $mappedAttributes[$attribute] => $attributes[$attribute],
+                            $parameter => $value,
+                        ];
+                        $mappedAttributes[$attribute] = '';
+                    } else {
+                        $attributes[$attribute][$parameter] = $value;
+                    }
+                }
+
+                $attributes['_route_mapping'] = $mapping;
+            }
+
+            $request->attributes->add($attributes);
             unset($parameters['_route'], $parameters['_controller']);
             $request->attributes->set('_route_params', $parameters);
         } catch (ResourceNotFoundException $e) {
@@ -185,9 +219,8 @@ class RouterListener implements EventSubscriberInterface
 
     private function createWelcomeResponse(): Response
     {
-        $version = Kernel::VERSION;
         $projectDir = realpath((string) $this->projectDir).\DIRECTORY_SEPARATOR;
-        $docVersion = substr(Kernel::VERSION, 0, 3);
+        $version = $docVersion = Kernel::MAJOR_VERSION.'.'.Kernel::MINOR_VERSION;
 
         ob_start();
         include \dirname(__DIR__).'/Resources/welcome.html.php';
